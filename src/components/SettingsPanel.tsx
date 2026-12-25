@@ -1,8 +1,10 @@
 import { RectangleHorizontal, RectangleVertical } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { DURATIONS } from '../lib/video'
 import { useStudioStore } from '../store/useStudioStore'
 import { Segmented } from './Segmented'
 
+const DURATION_OPTIONS = DURATIONS.map((value) => ({ value, label: `${value}s` }))
 const ASPECT_RATIOS = [
   {
     value: '16:9',
@@ -55,9 +57,20 @@ export function SettingsPanel() {
 
   return (
     <section
-      aria-label="Video settings"
-      className="grid shrink-0 grid-cols-[4fr_5fr] gap-x-5 gap-y-3.5 border-t border-line p-4"
+      aria-labelledby="video-output"
+      className="grid shrink-0 grid-cols-[4fr_5fr] gap-x-5 gap-y-3 border-t border-line px-4 pt-3 pb-4"
     >
+      <h2 id="video-output" className="col-span-2 text-base font-semibold">
+        Video output
+      </h2>
+      <Field label="Duration" className="col-span-2">
+        <Segmented
+          label="Duration"
+          options={DURATION_OPTIONS}
+          value={settings.duration}
+          onChange={(duration) => update({ duration })}
+        />
+      </Field>
       <Field label="Aspect ratio" className="row-span-2">
         <Segmented
           label="Aspect ratio"

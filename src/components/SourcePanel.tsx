@@ -1,12 +1,12 @@
 import { Braces, ClipboardPaste, CodeXml, Hash, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { type SourceTab, useStudioStore } from '../store/useStudioStore'
+import { type SourceTab, useSaveFailed, useStudioStore } from '../store/useStudioStore'
 import { Segmented } from './Segmented'
 
 const TABS = [
-  { value: 'html', label: 'HTML', icon: <CodeXml className="size-4 text-orange-400" aria-hidden /> },
-  { value: 'css', label: 'CSS', icon: <Hash className="size-4 text-sky-400" aria-hidden /> },
-  { value: 'js', label: 'JavaScript', icon: <Braces className="size-4 text-yellow-300" aria-hidden /> },
+  { value: 'html', label: 'HTML', icon: <CodeXml className="size-4 text-orange-400 @max-[420px]:hidden" aria-hidden /> },
+  { value: 'css', label: 'CSS', icon: <Hash className="size-4 text-sky-400 @max-[420px]:hidden" aria-hidden /> },
+  { value: 'js', label: 'JavaScript', icon: <Braces className="size-4 text-yellow-300 @max-[420px]:hidden" aria-hidden /> },
 ] as const
 
 const actionButton =
@@ -17,6 +17,8 @@ export function SourcePanel() {
   const code = useStudioStore((s) => s.source[s.activeTab])
   const setActiveTab = useStudioStore((s) => s.setActiveTab)
   const setSource = useStudioStore((s) => s.setSource)
+
+  const saveFailed = useSaveFailed()
 
   const gutterRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<HTMLTextAreaElement>(null)
@@ -51,7 +53,7 @@ export function SourcePanel() {
   return (
     <section
       aria-label="Source code"
-      className="flex h-[420px] min-w-0 flex-col lg:h-auto lg:min-h-0 lg:flex-1"
+      className="@container flex h-[420px] min-w-0 flex-col lg:h-auto lg:min-h-0 lg:flex-1"
     >
       <div className="flex flex-wrap-reverse items-center justify-between border-b border-line px-1">
         <Segmented
@@ -92,6 +94,12 @@ export function SourcePanel() {
         </div>
       </div>
 
+      {saveFailed && (
+        <p role="alert" className="bg-inset px-4 pt-3 text-sm text-amber-300">
+          Autosave failed, probably because the code is too large. Keep a copy before you close this
+          page.
+        </p>
+      )}
       {pasteError && (
         <p role="alert" className="bg-inset px-4 pt-3 text-sm text-amber-300">
           The browser blocked clipboard access. Click the editor and press Ctrl+V instead.

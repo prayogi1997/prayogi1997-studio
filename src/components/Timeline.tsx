@@ -1,5 +1,5 @@
-import { Maximize, Minus, Play, Plus, Repeat, SkipBack, SkipForward } from 'lucide-react'
-import { DURATIONS, formatTime } from '../lib/video'
+import { Maximize, Play, Repeat, SkipBack, SkipForward } from 'lucide-react'
+import { formatTime } from '../lib/video'
 import { useStudioStore } from '../store/useStudioStore'
 
 const iconButton =
@@ -44,11 +44,6 @@ function Ruler({ duration }: { duration: number }) {
 
 export function Timeline() {
   const { duration, fps } = useStudioStore((s) => s.settings)
-  const update = useStudioStore((s) => s.updateSettings)
-
-  const index = DURATIONS.indexOf(duration)
-  const shorter = DURATIONS[index - 1]
-  const longer = DURATIONS[index + 1]
   const unavailable = 'Playback is not available yet'
 
   return (
@@ -110,36 +105,6 @@ export function Timeline() {
         <span className="hidden text-sm whitespace-nowrap text-muted tabular-nums sm:inline">
           {duration * fps} frames
         </span>
-        <div
-          role="group"
-          aria-label="Duration"
-          className="flex items-center rounded-lg border border-line"
-        >
-          <button
-            type="button"
-            className={iconButton}
-            aria-label="Shorter duration"
-            disabled={shorter === undefined}
-            onClick={() => shorter !== undefined && update({ duration: shorter })}
-          >
-            <Minus className="size-4" aria-hidden />
-          </button>
-          <output
-            data-testid="duration"
-            className="w-12 text-center text-[15px] font-semibold tabular-nums"
-          >
-            {formatTime(duration)}
-          </output>
-          <button
-            type="button"
-            className={iconButton}
-            aria-label="Longer duration"
-            disabled={longer === undefined}
-            onClick={() => longer !== undefined && update({ duration: longer })}
-          >
-            <Plus className="size-4" aria-hidden />
-          </button>
-        </div>
         <button
           type="button"
           disabled

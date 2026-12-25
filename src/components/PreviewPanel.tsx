@@ -1,7 +1,14 @@
-import { ArrowRight, FileCodeCorner, Scan, SquarePlay } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, FileCodeCorner, RotateCcw, Scan, SquarePlay } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { buildPreviewDocument } from '../lib/previewDocument'
 import { getDimensions } from '../lib/video'
 import { useStudioStore } from '../store/useStudioStore'
+import { PreviewStage } from './PreviewStage'
+
+const TYPING_PAUSE_MS = 400
+
+const toolButton =
+  'inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm transition-colors enabled:hover:bg-raised disabled:opacity-50 aria-pressed:border-cyan aria-pressed:text-cyan'
 
 /** Corner marks at 5% from each edge: keep text and logos inside them. */
 function SafeZone() {
@@ -17,9 +24,29 @@ function SafeZone() {
 }
 
 export function PreviewPanel() {
-  const { aspectRatio, resolution, fps } = useStudioStore((s) => s.settings)
+  const { aspectRatio, resolution, fps, background } = useStudioStore((s) => s.settings)
+  const source = useStudioStore((s) => s.source)
   const { width, height } = getDimensions(resolution, aspectRatio)
+  // The page is always laid out at 1080p, so 4K gets sharper instead of smaller.
+  const page = getDimensions('1080p', aspectRatio)
   const [safeZone, setSafeZone] = useState(false)
+
+  // Each run mounts a fresh frame, which restarts the animation.
+  const [preview, setPreview] = useState(() => ({ html: buildPreviewDocument(source), run: 0 }))
+  const [error, setError] = useState<{ run: number; message: string } | null>(null)
+  const { html, run } = preview
+  const isEmpty = !Object.values(source).some((code) => code.trim())
+  const errorMessage = !isEmpty && error?.run === run ? error.message : undefined
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = buildPreviewDocument(source)
+      setPreview((prev) => (prev.html === next ? prev : { html: next, run: prev.run + 1 }))
+    }, TYPING_PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [source])
+
+  const handleError = useCallback((message: string) => setError({ run, message }), [run])
 
   return (
     <section
@@ -33,15 +60,26 @@ export function PreviewPanel() {
             {width} × {height}, {fps} FPS
           </p>
         </div>
-        <button
-          type="button"
-          aria-pressed={safeZone}
-          onClick={() => setSafeZone(!safeZone)}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm transition-colors hover:bg-raised aria-pressed:border-cyan aria-pressed:text-cyan"
-        >
-          <Scan className="size-4" aria-hidden />
-          Safe zone
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={isEmpty}
+            onClick={() => setPreview((prev) => ({ ...prev, run: prev.run + 1 }))}
+            className={toolButton}
+          >
+            <RotateCcw className="size-4" aria-hidden />
+            Replay
+          </button>
+          <button
+            type="button"
+            aria-pressed={safeZone}
+            onClick={() => setSafeZone(!safeZone)}
+            className={toolButton}
+          >
+            <Scan className="size-4" aria-hidden />
+            Safe zone
+          </button>
+        </div>
       </div>
 
       {/* The frame is the largest box of the output ratio that fits the stage. */}
@@ -54,20 +92,37 @@ export function PreviewPanel() {
             width: `min(100cqw, 100cqh * ${width / height})`,
           }}
         >
-          <div className="flex flex-col items-center px-4">
-            <div className="mb-4 flex items-center gap-2" aria-hidden>
-              <FileCodeCorner className="size-12 text-cyan" strokeWidth={1.25} />
-              <ArrowRight className="size-5 text-muted" />
-              <SquarePlay className="size-12 text-violet" strokeWidth={1.25} />
+          {isEmpty ? (
+            <div className="flex flex-col items-center px-4">
+              <div className="mb-4 flex items-center gap-2" aria-hidden>
+                <FileCodeCorner className="size-12 text-cyan" strokeWidth={1.25} />
+                <ArrowRight className="size-5 text-muted" />
+                <SquarePlay className="size-12 text-violet" strokeWidth={1.25} />
+              </div>
+              <p className="text-lg font-semibold text-balance">Nothing to preview yet</p>
+              <p className="mt-1 text-sm text-balance text-muted">
+                Type or paste your code in the editor to see it here
+              </p>
             </div>
-            <p className="text-lg font-semibold text-balance">Preview is not available yet</p>
-            <p className="mt-1 text-sm text-balance text-muted">
-              Your HTML, CSS and JavaScript will play here
-            </p>
-          </div>
+          ) : (
+            <PreviewStage
+              key={run}
+              html={html}
+              width={page.width}
+              height={page.height}
+              transparent={background === 'transparent'}
+              onError={handleError}
+            />
+          )}
           {safeZone && <SafeZone />}
         </div>
       </div>
+
+      {errorMessage && (
+        <p role="alert" className="text-sm break-words text-amber-300">
+          Error in your code: {errorMessage}
+        </p>
+      )}
     </section>
   )
 }
