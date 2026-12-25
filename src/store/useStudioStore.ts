@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { escapeClosingTags, isDrawScript } from '../lib/previewDocument'
-import type { VideoSettings } from '../lib/video'
+import { applySettings, type VideoSettings } from '../lib/video'
 
 interface StudioState {
   /** An HTML page, or a bare draw(svg, ...) script. */
@@ -62,13 +62,17 @@ export const useStudioStore = create<StudioState>()(
       },
       setCode: (code) => set({ code }),
       updateSettings: (patch) =>
-        set((state) => ({ settings: { ...state.settings, ...patch } })),
+        set((state) => ({ settings: applySettings(state.settings, patch) })),
     }),
     {
       name: 'html-to-video-motion',
       version: 2,
       storage: createJSONStorage(() => safeStorage),
       partialize: ({ code, settings }) => ({ code, settings }),
+      merge: (saved, current) => {
+        const { code = '', settings = {} } = (saved ?? {}) as Partial<StudioState>
+        return { ...current, code, settings: applySettings(current.settings, settings) }
+      },
       migrate: (saved, version) => {
         if (version >= 2) return saved as StudioState
         const { source, settings } = saved as SavedV1

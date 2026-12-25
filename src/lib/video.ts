@@ -18,6 +18,19 @@ export interface VideoSettings {
   format: VideoFormat
 }
 
+/** MP4 has no transparency, so a transparent video is always WebM. */
+export function applySettings(
+  settings: VideoSettings,
+  patch: Partial<VideoSettings>,
+): VideoSettings {
+  const next = { ...settings, ...patch }
+  if (next.background === 'transparent' && next.format === 'mp4') {
+    if (patch.format === 'mp4') next.background = 'solid'
+    else next.format = 'webm'
+  }
+  return next
+}
+
 /** Output size in pixels for the chosen resolution and orientation. */
 export function getDimensions(resolution: Resolution, aspectRatio: AspectRatio) {
   const [long, short] = resolution === '4k' ? [3840, 2160] : [1920, 1080]

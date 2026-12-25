@@ -5,7 +5,8 @@
   const nativeSetTimeout = window.setTimeout.bind(window)
   const nativeClearTimeout = window.clearTimeout.bind(window)
   const NativeDate = Date
-  const loadedAt = NativeDate.now()
+  // The renderer uses several pages at once and gives them all the same date.
+  const loadedAt = window.__renderEpoch ?? NativeDate.now()
 
   let now = 0 // virtual milliseconds since the start of the video
   let frame = -1 // last frame shown
@@ -184,7 +185,9 @@
       await step(target.frame)
     }
     busy = false
-    if (!restarting && frame !== target.frame) nativeRAF(update)
+    if (restarting) return
+    if (frame === target.frame) send('shown', frame)
+    else nativeRAF(update)
   }
 
   let queued = false

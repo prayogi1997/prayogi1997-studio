@@ -1,4 +1,6 @@
 import { Download, Settings, Zap } from 'lucide-react'
+import { isRendering, startRender, useRenderStore } from '../store/useRenderStore'
+import { useStudioStore } from '../store/useStudioStore'
 
 /** The three pegs that hold animation paper in place. */
 function PegMark() {
@@ -12,9 +14,13 @@ function PegMark() {
 }
 
 const button =
-  'inline-flex h-10 items-center gap-2 rounded-lg px-4 text-[15px] font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed'
+  'inline-flex h-10 items-center gap-2 rounded-lg px-4 text-[15px] font-semibold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50'
 
 export function Header() {
+  const isEmpty = useStudioStore((s) => !s.code.trim())
+  const rendering = useRenderStore(isRendering)
+  const hasVideo = useRenderStore((s) => s.job?.status === 'done')
+
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-panel px-4 py-3 sm:px-5">
       <div className="flex items-center gap-3">
@@ -37,8 +43,9 @@ export function Header() {
         </button>
         <button
           type="button"
-          disabled
-          title="Nothing has been rendered yet"
+          disabled={!hasVideo}
+          title={hasVideo ? undefined : 'Render a video first'}
+          onClick={() => window.location.assign('/api/render/file')}
           className={`${button} bg-emerald-400 text-emerald-950 enabled:hover:bg-emerald-300`}
         >
           <Download className="size-4" aria-hidden />
@@ -46,12 +53,13 @@ export function Header() {
         </button>
         <button
           type="button"
-          disabled
-          title="Rendering is not available yet"
+          disabled={isEmpty || rendering}
+          title={isEmpty ? 'Add your code first' : undefined}
+          onClick={() => void startRender()}
           className={`${button} bg-linear-to-r from-[#2f62f0] to-[#8b3df5] text-white enabled:hover:brightness-110`}
         >
           <Zap className="size-4 fill-current" aria-hidden />
-          Render video
+          {rendering ? 'Rendering…' : 'Render video'}
         </button>
       </div>
     </header>
