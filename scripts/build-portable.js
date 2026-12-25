@@ -1,6 +1,6 @@
 // Builds a folder and ZIP that run on Windows without installing Node.js.
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, rmSync, statSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
 
@@ -43,6 +43,17 @@ cpSync(process.execPath, path.join(app, 'node.exe'))
 cpSync(path.join(root, 'portable'), folder, { recursive: true })
 cpSync(path.join(folder, 'LICENSE-node.txt'), path.join(app, 'LICENSE-node.txt'))
 rmSync(path.join(folder, 'LICENSE-node.txt'))
+
+// One file with the pictures inside, so it can also be sent on its own.
+const tutorial = readFileSync(path.join(root, 'tutorial', 'tutorial.html'), 'utf8').replace(
+  /src="([\w-]+)\.(png|jpg)"/g,
+  (_, name, type) => {
+    const data = readFileSync(path.join(root, 'tutorial', `${name}.${type}`), 'base64')
+    return `src="data:image/${type === 'jpg' ? 'jpeg' : type};base64,${data}"`
+  },
+)
+writeFileSync(path.join(folder, 'Tutorial.html'), tutorial)
+writeFileSync(path.join(release, 'Tutorial.html'), tutorial)
 
 // Windows' own tar writes ZIP files. A plain `tar` could be another program.
 const tar = path.join(process.env.SystemRoot, 'System32', 'tar.exe')

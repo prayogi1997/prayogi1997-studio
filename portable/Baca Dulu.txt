@@ -1,5 +1,7 @@
 PRAYOGI1997 HTML TO VIDEO MOTION
 
+Panduan lengkap dengan gambar ada di file "Tutorial".
+
 CARA MEMBUKA
 1. Klik kanan file ZIP, pilih "Extract All". Jangan dibuka langsung dari dalam ZIP.
 2. Klik dua kali "Mulai Aplikasi". Browser akan terbuka sendiri.

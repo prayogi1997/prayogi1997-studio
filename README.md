@@ -26,7 +26,7 @@ Penerima tidak perlu memasang Node.js. Jalankan perintah ini:
 npm run portable
 ```
 
-Hasilnya satu file ZIP di folder `release`. Penerima mengekstraknya, lalu klik dua kali **Mulai Aplikasi**. Yang dibutuhkan hanya Windows 10 atau 11 (64-bit) dan Chrome atau Edge, tanpa internet.
+Hasilnya satu file ZIP di folder `release`, lengkap dengan **Tutorial** bergambar di dalamnya. `release/Tutorial.html` adalah salinan untuk dikirim terpisah. Penerima mengekstraknya, lalu klik dua kali **Mulai Aplikasi**. Yang dibutuhkan hanya Windows 10 atau 11 (64-bit) dan Chrome atau Edge, tanpa internet.
 
 ## Cara membuat video
 
@@ -63,7 +63,7 @@ Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus. Tand
 | Background | Remove hanya menghapus latar luar. Warna yang sama di dalam objek tetap ada |
 | Artboard | Bentuk halaman. Ukurannya selalu 16 megapiksel |
 
-Paling cocok untuk logo, ikon, dan ilustrasi berwarna rata. Gradasi lurus dikenali dan tetap halus. Gradasi melingkar dan foto menjadi pita-pita warna. Shutterstock hanya menerima EPS, sedangkan Adobe Stock menerima EPS dan SVG.
+Paling cocok untuk logo, ikon, dan ilustrasi berwarna rata. Gradasi lurus dan melingkar (lingkaran atau elips) dikenali dan tetap halus. Foto menjadi pita-pita warna. Shutterstock hanya menerima EPS, sedangkan Adobe Stock menerima EPS dan SVG.
 
 Gambar hilang dari daftar kalau halaman dimuat ulang, jadi unduh dulu hasilnya.
 
@@ -137,6 +137,7 @@ npm run build     periksa tipe dan buat versi siap pakai
 ```
 
 - `contoh/` berisi kode template. Daftarnya ada di `src/lib/templates.ts`.
+- `tutorial/` berisi tutorial untuk pengguna versi portable.
 - `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
 - `src/vector/` berisi Image to Vector: `flatten.ts` membersihkan warna, `gradient.ts` mengenali gradasi, `trace.ts` dan `fitCurve.ts` membuat bentuk, `exportVector.ts` menulis SVG dan EPS.
 - `server/standalone.ts` adalah server versi portable, tanpa Vite.
