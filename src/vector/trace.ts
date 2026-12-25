@@ -1,6 +1,8 @@
 // Turns a flat picture into stacked shapes: large ones at the bottom, details on top.
 import { fitOutline, type Outline, type Point } from './fitCurve.ts'
-import { type FlatPicture, type Paint, TRANSPARENT as CLEAR } from './flatten.ts'
+import { CLEAR_CONTRAST, SMALLEST_CLEAR } from './details.ts'
+import { type FlatPicture, fromHex, type Paint, TRANSPARENT as CLEAR } from './flatten.ts'
+import { colorAt, type Gradient, type Rgb } from './gradient.ts'
 import type { Detail } from './options.ts'
 
 export interface Shape {
@@ -12,7 +14,7 @@ export interface Shape {
 /** `speck`: areas with fewer pixels disappear. `tolerance`: how far a curve may be off, in pixels. */
 const DETAILS: Record<Detail, { speck: number; tolerance: number }> = {
   low: { speck: 160, tolerance: 1.8 },
-  medium: { speck: 40, tolerance: 0.9 },
+  medium: { speck: 20, tolerance: 0.9 },
   high: { speck: 10, tolerance: 0.6 },
 }
 /** Every shape continues this many pixels under the shapes on top of it, so no gaps show. */
@@ -59,8 +61,18 @@ function findAreas(pixelColors: Int32Array, width: number, height: number): Area
   return { map, colors, sizes, firsts }
 }
 
-/** Gives tiny areas the color they touch most. Returns false if there were none. */
-function removeSpecks(pixelColors: Int32Array, areas: Areas, width: number, speck: number) {
+/**
+ * Gives tiny areas the color they touch most, or one much more like their own.
+ * Returns false if there were none.
+ */
+function removeSpecks(
+  pixelColors: Int32Array,
+  areas: Areas,
+  width: number,
+  speck: number,
+  /** Squared color difference between two labels at a pixel. */
+  distance2: (color: number, other: number, p: number) => number,
+) {
   const { map, sizes, colors } = areas
   const touching = new Map<number, Map<number, number>>()
   const touch = (p: number, q: number) => {
@@ -82,11 +94,19 @@ function removeSpecks(pixelColors: Int32Array, areas: Areas, width: number, spec
       touch(p + width, p)
     }
   }
-  if (touching.size === 0) return false
   const replacement = new Map<number, number>()
   for (const [area, counts] of touching) {
-    replacement.set(area, [...counts].reduce((a, b) => (b[1] > a[1] ? b : a))[0])
+    let [best, bestScore, nearest] = [colors[area], -1, Infinity]
+    for (const [color, count] of counts) {
+      const distance = distance2(colors[area], color, areas.firsts[area])
+      const score = count / (400 + distance)
+      if (score > bestScore) [best, bestScore] = [color, score]
+      nearest = Math.min(nearest, distance)
+    }
+    if (sizes[area] >= SMALLEST_CLEAR && nearest > CLEAR_CONTRAST ** 2) continue
+    replacement.set(area, best)
   }
+  if (replacement.size === 0) return false
   for (let p = 0; p < map.length; p++) {
     const color = replacement.get(map[p])
     if (color !== undefined) pixelColors[p] = color
@@ -132,6 +152,8 @@ function edgeFinder(
   original: Uint8ClampedArray,
   /** Steps of one shadow have the same group. */
   groupAt: (p: number) => number,
+  /** The color that is drawn here, or null when it is transparent. */
+  paintAt: (p: number, x: number, y: number) => Rgb | null,
   width: number,
   height: number,
 ) {
@@ -142,18 +164,48 @@ function edgeFinder(
     const alpha = original[p * 4 + 3]
     return c === 3 ? alpha : (original[p * 4 + c] * alpha) / 255
   }
+  /** Beside a thin line: the place where the color is halfway between the two that are drawn. */
+  const findHalf = (x: number, y: number, nx: number, ny: number) => {
+    if (Math.min(x - nx, y - ny, x + 2 * nx, y + 2 * ny) < 0) return 0
+    if (Math.max(x - nx, x + 2 * nx) >= width || Math.max(y - ny, y + 2 * ny) >= height) return 0
+    const p = y * width + x
+    const step = ny * width + nx
+    const from = paintAt(p, x, y)
+    const to = paintAt(p + step, x + nx, y + ny)
+    if (!from || !to) return 0
+    let size = 0
+    for (let c = 0; c < 3; c++) size += (to[c] - from[c]) ** 2
+    if (size < 12 ** 2) return 0
+    const partAt = (k: number) => {
+      let part = 0
+      for (let c = 0; c < 3; c++) {
+        part += ((original[(p + k * step) * 4 + c] - from[c]) * (to[c] - from[c])) / size
+      }
+      return part - 0.5
+    }
+    const [here, next] = [partAt(0), partAt(1)]
+    if (here < 0 && next > 0) return -here / (next - here) - 0.5
+    if (here >= 0) {
+      const before = partAt(-1)
+      return before < 0 ? -0.5 - here / (here - before) : 0
+    }
+    const after = partAt(2)
+    return after > 0 ? 0.5 - next / (after - next) : 0
+  }
   return (x: number, y: number, nx: number, ny: number) => {
     const farX = [x - nx * (reach - 1), x + nx * reach]
     const farY = [y - ny * (reach - 1), y + ny * reach]
-    if (Math.min(...farX, ...farY) < 0) return 0
-    if (Math.max(...farX) >= width || Math.max(...farY) >= height) return 0
+    if (Math.min(...farX, ...farY) < 0) return findHalf(x, y, nx, ny)
+    if (Math.max(...farX) >= width || Math.max(...farY) >= height) return findHalf(x, y, nx, ny)
     const p = y * width + x
     const step = ny * width + nx
     const [group, other] = [groupAt(p), groupAt(p + step)]
     if (group === other) return 0
     for (let k = 1; k < reach; k++) {
       // Thin parts have no clean color to compare with.
-      if (groupAt(p - k * step) !== group || groupAt(p + step + k * step) !== other) return 0
+      if (groupAt(p - k * step) !== group || groupAt(p + step + k * step) !== other) {
+        return findHalf(x, y, nx, ny)
+      }
     }
     let size = 0
     for (let c = 0; c < 4; c++) {
@@ -203,15 +255,30 @@ export function trace(
   // The same deviation is more visible in a small picture, because it is enlarged more.
   const tolerance = largest * Math.min(1, Math.max(0.45, Math.max(width, height) / 2048))
   const pixelColors = Int32Array.from(labels, (label) => (label === CLEAR ? TRANSPARENT : label))
+  const flatColors = paints.map((paint) => (typeof paint === 'string' ? fromHex(paint) : null))
+  const colorOf = (label: number, x: number, y: number) =>
+    flatColors[label] ?? colorAt(paints[label] as Gradient, x, y)
+  const differenceOf = (label: number, other: number, p: number) => {
+    // Never a reason to stay: noise in the transparency makes such specks, too.
+    if (label === TRANSPARENT || other === TRANSPARENT) return CLEAR_CONTRAST ** 2
+    const [x, y] = [p % width, Math.floor(p / width)]
+    const [a, b] = [colorOf(label, x, y), colorOf(other, x, y)]
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+  }
   let areas = findAreas(pixelColors, width, height)
   for (let round = 0; round < 4; round++) {
-    if (!removeSpecks(pixelColors, areas, width, speck)) break
+    if (!removeSpecks(pixelColors, areas, width, speck, differenceOf)) break
     areas = findAreas(pixelColors, width, height)
   }
   const { map, colors, firsts } = areas
 
   const groupAt = (p: number) => (pixelColors[p] === TRANSPARENT ? TRANSPARENT : groupOf[pixelColors[p]])
-  const findEdge = edgeFinder(original, groupAt, width, height)
+  const paintAt = (p: number, x: number, y: number) => {
+    const label = pixelColors[p]
+    if (label === TRANSPARENT) return null
+    return colorOf(label, x, y)
+  }
+  const findEdge = edgeFinder(original, groupAt, paintAt, width, height)
   const walks = firsts.map((first, area) =>
     walkOutline(
       first,
@@ -244,6 +311,33 @@ export function trace(
   }
 
   const holes = colors.map((_, area) => area).filter((area) => colors[area] === TRANSPARENT)
+  holes.sort((a, b) => enclosed[b] - enclosed[a])
+  /** A point in the first pixel of an area. */
+  const insideOf = (area: number): Point => [
+    (firsts[area] % width) + 0.5,
+    Math.floor(firsts[area] / width) + 0.51,
+  ]
+  /** Whether something drawn earlier, or transparent, lies in the new outline but not in the old one. */
+  const coversEarlier = (outline: Point[], old: Point[], rank: number) => {
+    let [left, right, top, bottom] = [width, 0, height, 0]
+    for (const [x, y] of outline) {
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+    const step = Math.max(1, Math.sqrt(((right - left) * (bottom - top)) / 900))
+    let [covered, all] = [0, 0]
+    for (let y = top + step / 2; y < bottom; y += step) {
+      for (let x = left + step / 2; x < right; x += step) {
+        all++
+        const p = Math.min(height - 1, Math.floor(y)) * width + Math.min(width - 1, Math.floor(x))
+        if (ranks[map[p]] < rank && contains(outline, [x, y]) && !contains(old, [x, y])) covered++
+      }
+    }
+    // A few can lie right on the edge.
+    return covered > all * 0.01
+  }
   const grown = new Int32Array(map.length).fill(-1)
 
   return order.map((area, rank) => {
@@ -278,14 +372,22 @@ export function trace(
       map[y * width + x] === area ? findEdge(x, y, nx, ny) : 0,
     )
     // A ring with a small gap closes when it grows, and would then cover everything inside it.
-    if (enclosedSize(outside) > enclosed[area] + added + outside.length) outside = walks[area]
+    // That only matters when something that was drawn earlier would disappear.
+    if (
+      enclosedSize(outside) > enclosed[area] + added + outside.length &&
+      coversEarlier(outside, walks[area], rank)
+    ) {
+      outside = walks[area]
+    }
     const outlines = [fitOutline(outside, tolerance)]
+    const cut: number[] = []
     for (const hole of holes) {
-      const start: Point = [(firsts[hole] % width) + 0.5, Math.floor(firsts[hole] / width) + 0.51]
-      if (enclosed[hole] < enclosed[area] && contains(outside, start)) {
-        // Turned around, so the hole stays open with every fill rule.
-        outlines.push(fitOutline(walks[hole].toReversed(), tolerance))
-      }
+      if (enclosed[hole] >= enclosed[area] || !contains(outside, insideOf(hole))) continue
+      // What lies inside a hole is open already. Cutting it again would fill it.
+      if (cut.some((other) => contains(walks[other], insideOf(hole)))) continue
+      cut.push(hole)
+      // Turned around, so the hole stays open with every fill rule.
+      outlines.push(fitOutline(walks[hole].toReversed(), tolerance))
     }
     return { paint: paints[colors[area]], outlines }
   })

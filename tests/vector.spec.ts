@@ -127,13 +127,48 @@ test('a noisy JPG becomes a few clean shapes, as SVG and EPS', async ({ page }) 
 
 test('only the outer background is removed', async ({ page }) => {
   await page.goto('/#/vector')
-  await page.getByRole('radio', { name: 'Remove' }).click()
+  await page.getByRole('radio', { name: 'Remove outside' }).click()
   await addPictures(page, [{ name: 'logo.jpg', base64: await drawPicture(page) }])
   await expect(summary(page)).toContainText('3 shapes', { timeout: 20_000 })
   const { content } = await download(page, 'Download SVG')
   expect(await readColors(page, content.toString(), [RING, INSIDE, SQUARE, CORNER])).toEqual([
     'red', 'white', 'blue', '',
   ])
+})
+
+test('the background inside shapes can be removed, too', async ({ page }) => {
+  await page.goto('/#/vector')
+  await page.getByRole('radio', { name: 'Remove all' }).click()
+  await addPictures(page, [{ name: 'logo.jpg', base64: await drawPicture(page) }])
+  await expect(summary(page)).toContainText('2 shapes', { timeout: 20_000 })
+  const { content } = await download(page, 'Download SVG')
+  expect(await readColors(page, content.toString(), [RING, INSIDE, SQUARE, CORNER])).toEqual([
+    'red', '', 'blue', '',
+  ])
+})
+
+test('a hole inside a frame is not filled by the frame', async ({ page }) => {
+  await page.goto('/#/vector')
+  await page.getByRole('radio', { name: 'Remove all' }).click()
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 600
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#f4f4ee'
+    ctx.fillRect(0, 0, 600, 600)
+    ctx.lineWidth = 20
+    ctx.strokeStyle = '#d02020'
+    ctx.strokeRect(50, 50, 500, 500)
+    ctx.lineWidth = 60
+    ctx.strokeStyle = '#2040c0'
+    ctx.strokeRect(200, 200, 200, 200)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await addPictures(page, [{ name: 'frame.png', base64, type: 'image/png' }])
+  await expect(summary(page)).toContainText('2 shapes', { timeout: 20_000 })
+  const { content } = await download(page, 'Download SVG')
+  const places: [number, number][] = [[0.083, 0.5], [0.17, 0.5], [0.333, 0.5], [0.5, 0.5]]
+  expect(await readColors(page, content.toString(), places)).toEqual(['red', '', 'blue', ''])
 })
 
 test('holes of a transparent PNG stay open', async ({ page }) => {
@@ -361,7 +396,7 @@ test('a small blurry logo gives one clean outline with straight lines', async ({
     return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]
   })
   await addPictures(page, [{ name: 'logo.jpg', base64 }])
-  await page.getByRole('radio', { name: 'Remove' }).click()
+  await page.getByRole('radio', { name: 'Remove outside' }).click()
   await expect(summary(page)).toContainText(/^1 shape,/, { timeout: 30_000 })
   const svg = (await download(page, 'SVG')).content.toString()
   const path = svg.match(/<path[^>]* d="([^"]+)"/)![1]
@@ -402,4 +437,72 @@ test('thin lines and sharp tips of a detailed picture survive', async ({ page })
   const svg = (await download(page, 'SVG')).content.toString()
   // Much of this picture is edge, where a shift of a tenth of a pixel already changes the shade.
   expect(await visibleDifference(page, base64, svg, 50)).toBeLessThan(0.01)
+})
+
+test('fine lines, pale frames and small round holes of a drawing survive', async ({ page }) => {
+  await page.goto('/#/vector')
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1400
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#f4f4ee'
+    ctx.fillRect(0, 0, 1400, 1400)
+    ctx.strokeStyle = '#d2c4b0'
+    ctx.lineWidth = 4
+    ctx.strokeRect(50, 50, 1300, 1300)
+    const leaf = ctx.createLinearGradient(200, 0, 1200, 0)
+    leaf.addColorStop(0, '#c0b053')
+    leaf.addColorStop(1, '#7c9a50')
+    ctx.fillStyle = leaf
+    ctx.strokeStyle = '#4a4a18'
+    ctx.lineWidth = 6
+    ctx.beginPath()
+    ctx.ellipse(700, 600, 500, 400, 0, 0, 7)
+    ctx.fill()
+    ctx.stroke()
+    ctx.strokeStyle = '#77702e'
+    ctx.lineWidth = 4
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath()
+      ctx.moveTo(320 + i * 95, 450)
+      ctx.lineTo(320 + i * 95, 750)
+      ctx.stroke()
+    }
+    ctx.fillStyle = '#f4f4ee'
+    ctx.beginPath()
+    ctx.ellipse(700, 880, 30, 12, 0.6, 0, 7)
+    ctx.fill()
+    ctx.fillStyle = '#000000'
+    ctx.fillRect(700, 1100, 5, 5)
+    ctx.fillRect(700, 1110, 5, 30)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await addPictures(page, [{ name: 'leaf.png', base64, type: 'image/png' }])
+  await expect(summary(page)).toContainText('shapes', { timeout: 40_000 })
+  const svg = (await download(page, 'SVG')).content.toString()
+  const isDrawn = await page.evaluate(async (svg) => {
+    const image = new Image()
+    image.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1400
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0, 1400, 1400)
+    const isNear = (x: number, y: number, color: number[]) => {
+      const { data } = ctx.getImageData(x, y, 1, 1)
+      return color.every((value, c) => Math.abs(value - data[c]) < 26)
+    }
+    const [cos, sin] = [Math.cos(0.6), Math.sin(0.6)]
+    return {
+      dot: ctx.getImageData(702, 1102, 1, 1).data[0] < 90,
+      frame: [200, 700, 1200].every((at) => isNear(at, 50, [210, 196, 176]) && isNear(50, at, [210, 196, 176])),
+      outline: isNear(700, 200, [74, 74, 24]) && isNear(200, 600, [74, 74, 24]),
+      lines: Array.from({ length: 9 }, (_, i) => i).filter((i) =>
+        [470, 600, 730].every((y) => isNear(320 + i * 95, y, [119, 112, 46])),
+      ).length,
+      // Near the end of the hole, but beside its middle line: open only when the end is round.
+      hole: [5, -5].every((v) => isNear(700 + 24 * cos - v * sin, 880 + 24 * sin + v * cos, [244, 244, 238])),
+    }
+  }, svg)
+  expect(isDrawn).toEqual({ dot: true, frame: true, outline: true, lines: 9, hole: true })
 })

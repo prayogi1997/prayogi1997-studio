@@ -15,8 +15,14 @@ const GRADIENTS = [
 ] as const
 const BACKGROUNDS = [
   { value: 'keep', label: 'Keep' },
-  { value: 'remove', label: 'Remove' },
+  { value: 'outside', label: 'Remove outside' },
+  { value: 'all', label: 'Remove all' },
 ] as const
+const BACKGROUND_HINTS = {
+  keep: 'The background color stays.',
+  outside: 'The same color inside a frame, letters or shapes stays.',
+  all: 'The background color also disappears inside frames, letters and shapes.',
+}
 const COLOR_MODES = [
   { value: 'full', label: 'Full color' },
   { value: 'single', label: 'One color' },
@@ -41,6 +47,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 export function VectorSettings() {
   const options = useVectorStore((s) => s.options)
   const { singleColor } = options
+  const background = !options.removeBackground ? 'keep' : options.clearHoles ? 'all' : 'outside'
 
   return (
     <section aria-labelledby="vector-output" className="flex flex-col gap-5 p-4">
@@ -103,12 +110,14 @@ export function VectorSettings() {
           onChange={(detail) => updateOptions({ detail })}
         />
       </Field>
-      <Field label="Background" hint="Only the outside is removed. The same color inside stays.">
+      <Field label="Background" hint={BACKGROUND_HINTS[background]}>
         <Segmented
           label="Background"
           options={BACKGROUNDS}
-          value={options.removeBackground ? 'remove' : 'keep'}
-          onChange={(value) => updateOptions({ removeBackground: value === 'remove' })}
+          value={background}
+          onChange={(value) =>
+            updateOptions({ removeBackground: value !== 'keep', clearHoles: value === 'all' })
+          }
         />
       </Field>
       <Field label="Artboard" hint="Always 16 megapixels, enough for Shutterstock and Adobe Stock.">

@@ -44,6 +44,12 @@ function fitLine(points: Point[]) {
   return { center, direction: [Math.cos(angle), Math.sin(angle)] as Point }
 }
 
+const angleBetween = (a: Point, b: Point) =>
+  Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], dot(a, b)))
+
+/** Rounder than this, in pixels, is meant to be round. */
+const MAX_CORNER_RADIUS = 2.6
+
 interface Corner {
   index: number
   point: Point
@@ -81,10 +87,55 @@ function findCorners(points: Point[]): Corner[] {
         const gap = sub(b.center, a.center)
         const along = (gap[0] * b.direction[1] - gap[1] * b.direction[0]) / cross
         const tip = add(a.center, a.direction, along)
-        if (length(sub(tip, point)) < 5) point = tip
-      }
+        // How round the outline is here. A blurred corner is a bit round, too.
+        const near = Array.from({ length: 9 }, (_, k) => points[(i + k - 4 + n) % n])
+        const distance = Math.min(...near.map((other) => length(sub(tip, other))))
+        const half = (Math.PI - angleBetween(sub(b.center, tip), sub(tip, a.center))) / 2
+        if (distance / (1 / Math.sin(half) - 1) > MAX_CORNER_RADIUS) continue
+        // Short sides are not straight enough to say more about the tip.
+        const far = length(sub(tip, point))
+        if (far < 5) point = add(point, sub(tip, point), Math.min(1, 2.5 / (far || 1)))
+      } else if (angles[i] > 2) continue // the round end of a line
     }
     corners.push({ index: i, point })
+  }
+  return [...corners, ...findSmallCorners(points, corners)].sort((a, b) => a.index - b.index)
+}
+
+/** Corners close together, such as the ends of a letter, which look round from further away. */
+function findSmallCorners(points: Point[], known: Corner[]): Corner[] {
+  const n = points.length
+  const reach = 4
+  if (n < 16) return []
+  const soft = points.map((point, i): Point => {
+    const [a, b] = [points[(i - 1 + n) % n], points[(i + 1) % n]]
+    return [(a[0] + 2 * point[0] + b[0]) / 4, (a[1] + 2 * point[1] + b[1]) / 4]
+  })
+  const angles = turningAngles(soft, reach)
+  const corners: Corner[] = []
+  for (let i = 0; i < n; i++) {
+    if (angles[i] < 1.1 || angles[i] > 2.4) continue
+    let isPeak = true
+    for (let k = 1; k <= 3 && isPeak; k++) {
+      if (angles[(i + k) % n] > angles[i] || angles[(i - k + n) % n] >= angles[i]) isPeak = false
+    }
+    if (!isPeak) continue
+    if (known.some(({ index }) => Math.min((i - index + n) % n, (index - i + n) % n) < 9)) continue
+    const [a, b] = [-1, 1].map((sign) =>
+      fitLine([2, 3, 4, 5].map((k) => points[(i + sign * k + n) % n])),
+    )
+    const cross = turn(a.direction, b.direction)
+    if (Math.abs(cross) < 0.6) continue
+    // Both sides have to be straight.
+    const isBent = [a, b].some(({ center, direction }, side) =>
+      [2, 3, 4, 5].some((k) => {
+        const point = points[(i + (side ? k : -k) + n) % n]
+        return Math.abs(turn(sub(point, center), direction)) > 0.35
+      }),
+    )
+    if (isBent) continue
+    const tip = add(a.center, a.direction, turn(sub(b.center, a.center), b.direction) / cross)
+    if (length(sub(tip, points[i])) < 2) corners.push({ index: i, point: tip })
   }
   return corners
 }
@@ -111,8 +162,14 @@ function smooth(points: Point[], closed: boolean) {
 /** Short paths would shrink, so only longer ones are smoothed more than once. */
 function smoothWell(points: Point[], closed: boolean) {
   const rounds = points.length > 80 ? 4 : points.length > 30 ? 2 : 1
-  for (let round = 0; round < rounds; round++) points = smooth(points, closed)
-  return points
+  const smoothAll = (from: Point[]) => {
+    for (let round = 0; round < rounds; round++) from = smooth(from, closed)
+    return from
+  }
+  const smoothed = smoothAll(points)
+  // Smoothing pulls curves inwards. What it took away tells how much, so put that back.
+  const lost = smoothAll(points.map((point, i) => sub(point, smoothed[i])))
+  return smoothed.map((point, i) => add(point, lost[i]))
 }
 
 const bezier = ([p0, p1, p2, p3]: Point[], t: number): Point => {

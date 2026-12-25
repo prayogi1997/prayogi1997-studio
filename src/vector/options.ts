@@ -11,6 +11,8 @@ export interface VectorOptions {
   /** Draw smooth color changes as gradients instead of flat bands. */
   gradients: boolean
   removeBackground: boolean
+  /** Also remove the background color inside shapes, as in the letter O. */
+  clearHoles: boolean
   /** Turn the picture into a silhouette of this color (#rrggbb). */
   singleColor: string | null
   artboard: Artboard
@@ -21,6 +23,7 @@ export const DEFAULT_OPTIONS: VectorOptions = {
   detail: 'medium',
   gradients: true,
   removeBackground: false,
+  clearHoles: false,
   singleColor: null,
   artboard: 'original',
 }

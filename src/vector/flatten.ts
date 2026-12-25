@@ -1,6 +1,7 @@
 // Prepares a picture for tracing. Edges of a JPG or PNG are blurred over a few pixels, and a
 // tracer turns every blurred step into a sliver. This reduces the picture to a few flat colors
 // with hard edges first.
+import { type DetailLevel, restoreDetails } from './details.ts'
 import { colorAt, findSmoothAreas, type Gradient, measureBlur, rangeOf, removeNoise, type Rgb } from './gradient.ts'
 import type { Detail, VectorOptions } from './options.ts'
 
@@ -25,6 +26,12 @@ export const TRANSPARENT = 65535
 const LABELS = 65536
 /** Color difference between two steps of a soft shadow. */
 const SHADE_STEPS: Record<Detail, number> = { low: 14, medium: 8, high: 5 }
+/** What is brought back after the picture was made flat. Null: nothing. */
+const LOST_DETAILS: Record<Detail, Pick<DetailLevel, 'contrast' | 'smallest'> | null> = {
+  low: null,
+  medium: { contrast: 20, smallest: 24 },
+  high: { contrast: 15, smallest: 12 },
+}
 const BITS = 5
 const BINS = 1 << (3 * BITS)
 /** Colors closer than this look the same. 0 to about 441 is the range. */
@@ -36,7 +43,7 @@ const distance2 = (a: Rgb, b: Rgb) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + 
 const toHex = (color: Rgb) =>
   '#' + color.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')
 
-const fromHex = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb
+export const fromHex = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb
 
 function nearest(palette: Rgb[], color: Rgb) {
   let best = 0
@@ -457,8 +464,20 @@ function edgeLabel(labels: Uint16Array, width: number, height: number) {
   return best
 }
 
-/** Makes the area that is connected to the edge transparent. The same color inside stays. */
-function clearBackground(labels: Uint16Array, background: Set<number>, width: number, height: number) {
+/** Makes the area that is connected to the edge transparent, or everything in that color. */
+function clearBackground(
+  labels: Uint16Array,
+  background: Set<number>,
+  width: number,
+  height: number,
+  everywhere: boolean,
+) {
+  if (everywhere) {
+    labels.forEach((label, p) => {
+      if (background.has(label)) labels[p] = TRANSPARENT
+    })
+    return
+  }
   const queue: number[] = []
   const visit = (p: number) => {
     if (!background.has(labels[p])) return
@@ -523,11 +542,12 @@ export function flatten(
   rgba: Uint8ClampedArray,
   width: number,
   height: number,
-  options: Pick<VectorOptions, 'colors' | 'detail' | 'gradients' | 'removeBackground' | 'singleColor'>,
+  options: Omit<VectorOptions, 'artboard'>,
 ): FlatPicture {
   let paints: Paint[]
   let labels: Uint16Array
   let original = rgba
+  let finish: (() => void) | undefined
   const blur = Math.min(6, measureBlur(rgba, width, height))
   const groupOf = Uint16Array.from({ length: LABELS }, (_, label) => label)
   if (options.singleColor) {
@@ -634,6 +654,16 @@ export function flatten(
       labels = sharpenEdges(rgba, labels, groupOf, isShadow, colorOf, width, height, reach)
       joinFragments(rgba, labels, isShadow, colorOf, width, height, blur)
     }
+    const lost = LOST_DETAILS[options.detail]
+    // With few colors, or without gradients, a simple picture is what was asked for.
+    if (lost && options.gradients && options.colors >= 16) {
+      finish = () => {
+        const similar = options.colors > 32 ? 5 : options.colors > 16 ? 7 : 10
+        const picture = { colors: clean, labels, paints: all, width, height, transparent: TRANSPARENT }
+        restoreDetails(picture, blur, { ...lost, similar })
+        paints = all.map((paint) => (Array.isArray(paint) ? toHex(paint) : paint))
+      }
+    }
   }
 
   // Blurred pictures need more smoothing. In sharp ones it would round off thin tips.
@@ -645,19 +675,21 @@ export function flatten(
   for (let round = 0; round < 2; round++) {
     labels = smoothOutlines(labels, groupOf, width, height, radius)
   }
+  finish?.()
 
   let background = edgeLabel(labels, width, height)
   if (options.removeBackground && background !== TRANSPARENT) {
-    // Blurred edges can hold a second, almost equal shade of the background.
-    const color = paints[background]
-    const similar = paints.flatMap((other, label) =>
-      typeof color === 'string' &&
-      typeof other === 'string' &&
-      distance2(fromHex(color), fromHex(other)) < 40 ** 2
-        ? [label]
-        : [],
-    )
-    clearBackground(labels, new Set([background, ...similar]), width, height)
+    // Blurred edges can hold a second, almost equal shade of the background, and holes can have
+    // a slight gradient of it.
+    const colorsOf = (paint: Paint) =>
+      typeof paint === 'string' ? [fromHex(paint)] : paint.stops.map(({ color }) => color)
+    const own = colorsOf(paints[background])
+    const similar = paints.flatMap((other, label) => {
+      if (typeof other !== 'string' && !options.clearHoles) return []
+      const isSimilar = colorsOf(other).every((a) => own.some((b) => distance2(a, b) < 40 ** 2))
+      return isSimilar ? [label] : []
+    })
+    clearBackground(labels, new Set([background, ...similar]), width, height, options.clearHoles)
     background = TRANSPARENT
   }
 
