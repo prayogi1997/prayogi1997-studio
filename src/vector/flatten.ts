@@ -1,7 +1,7 @@
 // Prepares a picture for tracing. Edges of a JPG or PNG are blurred over a few pixels, and a
 // tracer turns every blurred step into a sliver. This reduces the picture to a few flat colors
 // with hard edges first.
-import { colorAt, findSmoothAreas, type Gradient, measureBlur, removeNoise, type Rgb } from './gradient.ts'
+import { colorAt, findSmoothAreas, type Gradient, measureBlur, rangeOf, removeNoise, type Rgb } from './gradient.ts'
 import type { Detail, VectorOptions } from './options.ts'
 
 /** #rrggbb or a gradient. */
@@ -29,6 +29,7 @@ const BITS = 5
 const BINS = 1 << (3 * BITS)
 /** Colors closer than this look the same. 0 to about 441 is the range. */
 const MIN_COLOR_DISTANCE = 22
+const SIMILAR_COLOR_DISTANCE = 14
 
 const binOf = (r: number, g: number, b: number) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)
 const distance2 = (a: Rgb, b: Rgb) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
@@ -47,6 +48,9 @@ function nearest(palette: Rgb[], color: Rgb) {
   return best
 }
 
+const isNew = (palette: Rgb[], color: Rgb, distance: number) =>
+  palette.every((other) => distance2(other, color) > distance ** 2)
+
 /** The main colors of the picture, most common first. */
 function findPalette(
   rgba: Uint8ClampedArray,
@@ -55,6 +59,8 @@ function findPalette(
   max: number,
   /** Pixels that already have a gradient. */
   taken: Uint8Array,
+  /** How different colors have to be when there is room for more. */
+  similar: number,
 ) {
   const counts = new Float64Array(BINS)
   const sums = new Float64Array(BINS * 3)
@@ -96,9 +102,14 @@ function findPalette(
   for (const bin of bins) {
     if (palette.length >= max || (palette.length > 0 && counts[bin] < rare)) break
     const color = mean(bin)
-    if (palette.every((other) => distance2(other, color) > MIN_COLOR_DISTANCE ** 2)) {
-      palette.push(color)
-    }
+    if (isNew(palette, color, MIN_COLOR_DISTANCE)) palette.push(color)
+  }
+  addAccents(palette, rgba, taken, max)
+  // If there is room left, common colors may be more alike.
+  for (const bin of bins) {
+    if (palette.length >= max || counts[bin] < total * 0.004) break
+    const color = mean(bin)
+    if (isNew(palette, color, similar)) palette.push(color)
   }
   // Everything may be described already.
   if (palette.length === 0) return []
@@ -129,10 +140,46 @@ function findPalette(
   })
   // k-means may have moved two colors together. The first is the most common one.
   palette = palette.filter((color, i) =>
-    palette.slice(0, i).every((other) => distance2(other, color) > MIN_COLOR_DISTANCE ** 2),
+    isNew(palette.slice(0, i), color, similar),
   )
   return palette.map(toPure)
 }
+
+/**
+ * Small glowing details, such as an eye, have no flat part. They still need their own color when
+ * it is unlike all others and no mixture of two of them.
+ */
+function addAccents(palette: Rgb[], rgba: Uint8ClampedArray, taken: Uint8Array, max: number) {
+  const counts = new Uint32Array(BINS)
+  let total = 0
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] < 128) continue
+    total++
+    if (!taken[i / 4]) counts[binOf(rgba[i], rgba[i + 1], rgba[i + 2])]++
+  }
+  const bins = [...counts.keys()].filter((bin) => counts[bin] > total * 0.000003)
+  bins.sort((a, b) => counts[b] - counts[a])
+  for (let round = 0; round < 3 && palette.length < max; round++) {
+    const color = bins.map(centerOf).find(
+      (color) =>
+        isNew(palette, color, 45) &&
+        palette.every((a, i) =>
+          palette.slice(i + 1).every((b) => mixtureOf(color, a, b)[1] > 30 ** 2),
+        ),
+    )
+    if (!color) return
+    // Specks of noise are no accent.
+    const count = bins.reduce(
+      (sum, bin) => (distance2(centerOf(bin), color) < 30 ** 2 ? sum + counts[bin] : sum),
+      0,
+    )
+    if (count < total * 0.00004) return
+    palette.push(color)
+  }
+}
+
+const middleOf = ({ stops }: Gradient): Rgb =>
+  [0, 1, 2].map((c) => (stops[0].color[c] + stops[stops.length - 1].color[c]) / 2) as Rgb
 
 /** Almost white and almost black are meant to be white and black. */
 function toPure(color: Rgb): Rgb {
@@ -141,11 +188,13 @@ function toPure(color: Rgb): Rgb {
   return color
 }
 
+const centerOf = (bin: number) =>
+  [bin >> 10, (bin >> 5) & 31, bin & 31].map((value) => value * 8 + 4) as Rgb
+
 function labelPixels(rgba: Uint8ClampedArray, palette: Rgb[]) {
   const table = new Uint16Array(BINS)
   for (let bin = 0; bin < BINS; bin++) {
-    const color: Rgb = [bin >> 10, (bin >> 5) & 31, bin & 31].map((v) => v * 8 + 4) as Rgb
-    table[bin] = nearest(palette, color)
+    table[bin] = nearest(palette, centerOf(bin))
   }
   const labels = new Uint16Array(rgba.length / 4)
   for (let p = 0, i = 0; p < labels.length; p++, i += 4) {
@@ -208,7 +257,12 @@ function sharpenEdges(
     solid = inner
   }
   const nearby: [number, number][] = []
-  for (let v = -radius; v <= radius; v++) for (let u = -radius; u <= radius; u++) nearby.push([u, v])
+  for (let v = -radius; v <= radius; v++) {
+    for (let u = -radius; u <= radius; u++) {
+      // Every second pixel is enough far away: what is looked for there is large.
+      if ((u + v) % 2 === 0 || Math.max(Math.abs(u), Math.abs(v)) < 4) nearby.push([u, v])
+    }
+  }
   nearby.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2)
   const result = labels.slice()
   const around: number[] = []
@@ -229,6 +283,7 @@ function sharpenEdges(
         if (groups.includes(group)) continue
         groups.push(group)
         around.push(labels[q])
+        if (around.length === 4) break
       }
       // The colors of a shadow change quickly, so only the nearest ones tell where its edge is.
       if (depth > 1 && around.some((label) => isShadow[label])) continue
@@ -368,7 +423,7 @@ function joinFragments(
       continue
     }
     // Or it is a piece of the blurred edge between two neighbors.
-    if (end > (blur * 4) ** 2 || neighbors.size < 2) continue
+    if (end > Math.max((blur * 4) ** 2, width * height * 0.00005) || neighbors.size < 2) continue
     const [one, two] = [...neighbors].sort((a, b) => b[1] - a[1]).map(([label]) => label)
     if ([one, two].some((label) => label === TRANSPARENT || isShadow[label])) continue
     let sum = 0
@@ -473,6 +528,7 @@ export function flatten(
   let paints: Paint[]
   let labels: Uint16Array
   let original = rgba
+  const blur = Math.min(6, measureBlur(rgba, width, height))
   const groupOf = Uint16Array.from({ length: LABELS }, (_, label) => label)
   if (options.singleColor) {
     paints = ['#ffffff', options.singleColor]
@@ -481,7 +537,6 @@ export function flatten(
     const smooth = removeNoise(rgba, width, height)
     const clean = Uint8ClampedArray.from(smooth)
     original = clean
-    const blur = Math.min(6, measureBlur(rgba, width, height))
     const taken = new Uint8Array(width * height)
     const smoothPaints: (Rgb | Gradient)[] = []
     const groups: number[] = []
@@ -489,25 +544,45 @@ export function flatten(
     let paintOf: Int32Array | null = null
     if (options.gradients) {
       const areas = findSmoothAreas(smooth, rgba, width, height, SHADE_STEPS[options.detail], blur)
-      // Areas with the same color, such as the letters of a word, share one paint.
+      const areaSizes = new Uint32Array(areas.paints.length)
+      for (const area of areas.paintOf) if (area !== -1) areaSizes[area]++
+      const isStep = areas.paints.map(
+        ({ group }, i) => group !== i || areas.paints[i + 1]?.group === i,
+      )
+      // Dark shades look alike, so there a slight gradient is not missed.
+      const isDark = (color: Rgb) => Math.max(...color) < 100
+      const simple = areas.paints.map(({ paint }, i) =>
+        Array.isArray(paint) || isStep[i] || rangeOf(paint) >= 16 || !isDark(middleOf(paint))
+          ? paint : middleOf(paint),
+      )
+      // Areas with the same color, such as the letters of a word, share one paint. If every area
+      // had its own shade, lines would be cut into pieces where two of them meet.
       const flat: { color: Rgb; index: number }[] = []
-      const indexes = areas.paints.map(({ paint, group }, i) => {
-        const isAlone = group === i && areas.paints[i + 1]?.group !== i
-        if (Array.isArray(paint) && isAlone) {
-          const same = flat.find(({ color }) => distance2(color, paint) < 7 ** 2)
-          if (same) return same.index
+      const indexes: number[] = new Array(simple.length)
+      const bySize = simple.map((_, i) => i).sort((a, b) => areaSizes[b] - areaSizes[a])
+      for (const i of bySize) {
+        const paint = simple[i]
+        if (isStep[i] || !Array.isArray(paint)) continue
+        const limit = isDark(paint) ? 12 : 7
+        const same = flat.find(({ color }) => distance2(color, paint) < limit ** 2)
+        if (same) indexes[i] = same.index
+        else {
+          indexes[i] = smoothPaints.length
           flat.push({ color: paint, index: smoothPaints.length })
+          smoothPaints.push(toPure(paint))
+          groups.push(indexes[i])
         }
+      }
+      simple.forEach((paint, i) => {
+        if (indexes[i] !== undefined) return
+        indexes[i] = smoothPaints.length
+        const { group } = areas.paints[i]
         if (group === i) indexOfGroup.set(i, smoothPaints.length)
         groups.push(indexOfGroup.get(group)!)
         smoothPaints.push(Array.isArray(paint) ? toPure(paint) : paint)
-        return smoothPaints.length - 1
       })
       paintOf = areas.paintOf.map((paint) => (paint === -1 ? -1 : indexes[paint]))
-      const isFlat = areas.paints.map(
-        ({ paint, group }, i) =>
-          Array.isArray(paint) && group === i && areas.paints[i + 1]?.group !== i,
-      )
+      const isFlat = simple.map((paint, i) => Array.isArray(paint) && !isStep[i])
       areas.paintOf.forEach((paint, p) => (taken[p] = +(paint !== -1 && !isFlat[paint])))
     }
     // Only common colors are used for small parts. Others belong to the area they were found in.
@@ -519,7 +594,8 @@ export function flatten(
       (paint, label): paint is Rgb => Array.isArray(paint) && isCommon(label),
     )
     // Everything flat counts, or the colors of blurred edges would seem important.
-    const palette = findPalette(clean, width, height, options.colors, taken).filter((color) =>
+    const similar = options.gradients ? MIN_COLOR_DISTANCE : SIMILAR_COLOR_DISTANCE
+    const palette = findPalette(clean, width, height, options.colors, taken, similar).filter((color) =>
       known.every((other) => distance2(other, color) > MIN_COLOR_DISTANCE ** 2),
     )
     if (palette.length + smoothPaints.length === 0) {
@@ -560,7 +636,12 @@ export function flatten(
     }
   }
 
-  const radius = Math.min(4, Math.max(1, Math.round(Math.max(width, height) / 500)))
+  // Blurred pictures need more smoothing. In sharp ones it would round off thin tips.
+  const strongest = Math.min(4, Math.max(1, Math.round(Math.max(width, height) / 500)))
+  const radius = Math.min(
+    strongest,
+    { low: 4, medium: Math.round(blur * 0.6) + 1, high: Math.max(1, Math.round(blur * 0.6)) }[options.detail],
+  )
   for (let round = 0; round < 2; round++) {
     labels = smoothOutlines(labels, groupOf, width, height, radius)
   }

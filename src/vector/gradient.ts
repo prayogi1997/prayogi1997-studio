@@ -346,7 +346,7 @@ function makeSteps(
   }
 }
 
-const rangeOf = ({ stops }: Gradient) =>
+export const rangeOf = ({ stops }: Gradient) =>
   largestChange(stops[0].color, stops[stops.length - 1].color)
 
 export interface SmoothAreas {
@@ -366,8 +366,8 @@ export function findSmoothAreas(
   blur: number,
 ): SmoothAreas {
   // Areas that are not much wider than a blurred edge are blur. Shadows have to be wider still.
-  const areaDepth = Math.ceil(blur * 0.9)
-  const shadowDepth = Math.ceil(blur * 1.5)
+  const areaDepth = Math.max(3, Math.ceil(blur * 0.9))
+  const shadowDepth = Math.max(5, Math.ceil(blur * 1.5))
   // Then soft shadows cannot be told from blurred edges, so only clear gradients are used.
   const isBlurred = blur > MAX_BLUR
   const size = width * height
@@ -452,6 +452,10 @@ export function findSmoothAreas(
       const x = p % width
       const visit = (q: number) => {
         if (member[q] !== id) return
+        // Clearly another color: a thin line or a small detail on top of the area.
+        const { paint } = paints[paintOf[p]]
+        const color = Array.isArray(paint) ? paint : colorAt(paint, q % width, Math.floor(q / width))
+        for (let c = 0; c < 3; c++) if (Math.abs(color[c] - colors[q * 4 + c]) > 28) return
         member[q] = 0
         paintOf[q] = paintOf[p]
         queue[end++] = q

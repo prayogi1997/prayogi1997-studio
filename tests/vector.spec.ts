@@ -65,6 +65,31 @@ const readColors = (page: Page, svg: string, places: [number, number][]) =>
     [svg, places] as const,
   )
 
+/** The part of a PNG that looks different as an SVG. */
+const visibleDifference = (page: Page, base64: string, svg: string, limit = 12) =>
+  page.evaluate(
+    async ([before, after, limit]) => {
+      const [a, b] = await Promise.all(
+        [before, after].map(async (src) => {
+          const image = new Image()
+          image.src = src
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 600
+          const ctx = canvas.getContext('2d')!
+          ctx.drawImage(image, 0, 0, 600, 600)
+          return ctx.getImageData(0, 0, 600, 600).data
+        }),
+      )
+      let visible = 0
+      for (let i = 0; i < a.length; i += 4) {
+        if ([0, 1, 2].some((c) => Math.abs(a[i + c] - b[i + c]) > limit)) visible++
+      }
+      return visible / (a.length / 4)
+    },
+    [`data:image/png;base64,${base64}`, `data:image/svg+xml;base64,${btoa(svg)}`, limit] as const,
+  )
+
 const RING: [number, number] = [100 / 600, 0.5]
 const INSIDE: [number, number] = [200 / 600, 0.5]
 const SQUARE: [number, number] = [470 / 600, 0.5]
@@ -240,28 +265,7 @@ test('pale clouds and a soft shadow stay visible on a gradient sky', async ({ pa
   await expect(summary(page)).toContainText('gradient', { timeout: 30_000 })
   const svg = (await download(page, 'SVG')).content.toString()
 
-  const difference = await page.evaluate(
-    async ([before, after]) => {
-      const [a, b] = await Promise.all(
-        [before, after].map(async (src) => {
-          const image = new Image()
-          image.src = src
-          await image.decode()
-          const canvas = document.createElement('canvas')
-          canvas.width = canvas.height = 600
-          const ctx = canvas.getContext('2d')!
-          ctx.drawImage(image, 0, 0, 600, 600)
-          return ctx.getImageData(0, 0, 600, 600).data
-        }),
-      )
-      let visible = 0
-      for (let i = 0; i < a.length; i += 4) {
-        if ([0, 1, 2].some((c) => Math.abs(a[i + c] - b[i + c]) > 12)) visible++
-      }
-      return visible / (a.length / 4)
-    },
-    [`data:image/png;base64,${base64}`, `data:image/svg+xml;base64,${btoa(svg)}`],
-  )
+  const difference = await visibleDifference(page, base64, svg)
   expect(difference).toBeLessThan(0.02)
 })
 
@@ -295,4 +299,38 @@ test('a small blurry logo gives one clean outline with straight lines', async ({
   // Six long sides and the two ends are lines. The two round corners need a few curves.
   expect(path.match(/[Ll]/g)!.length).toBeGreaterThanOrEqual(6)
   expect(path.match(/[Cc]/g)!.length).toBeLessThan(16)
+})
+
+test('thin lines and sharp tips of a detailed picture survive', async ({ page }) => {
+  await page.goto('/#/vector')
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 2000
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#d9edf5'
+    ctx.fillRect(0, 0, 2000, 2000)
+    for (let i = 0; i < 16; i++) {
+      // Feathers with a long tip, and thin lines between them.
+      const y = 100 + i * 115
+      ctx.fillStyle = i % 2 ? '#112444' : '#4c9cc2'
+      ctx.beginPath()
+      ctx.moveTo(150, y)
+      ctx.quadraticCurveTo(900, y - 40, 1700, y + 30)
+      ctx.quadraticCurveTo(900, y + 60, 150, y + 50)
+      ctx.fill()
+      ctx.strokeStyle = '#112444'
+      ctx.lineWidth = 6
+      ctx.beginPath()
+      ctx.moveTo(150, y + 75)
+      ctx.quadraticCurveTo(900, y + 95, 1800, y + 60)
+      ctx.stroke()
+    }
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await addPictures(page, [{ name: 'feathers.png', base64, type: 'image/png' }])
+  // The page, 16 feathers and 16 lines, none of them in pieces.
+  await expect(summary(page)).toContainText(/^33 shapes,/, { timeout: 40_000 })
+  const svg = (await download(page, 'SVG')).content.toString()
+  // Much of this picture is edge, where a shift of a tenth of a pixel already changes the shade.
+  expect(await visibleDifference(page, base64, svg, 50)).toBeLessThan(0.01)
 })
