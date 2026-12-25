@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { openWith, preview, showFrame, speechBubble } from './helpers.ts'
 
 test('typing code shows it in the preview and survives a reload', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/motion')
   await expect(page.getByText('Nothing to preview yet')).toBeVisible()
   await page.locator('.monaco-editor').first().click()
   await page.keyboard.type('<h1>Halo</h1>')
@@ -101,7 +101,7 @@ test('playback repeats until loop is turned off', async ({ page }) => {
 })
 
 test('custom durations stay within 1 to 300 seconds', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/motion')
   const field = page.getByLabel(/Custom duration/)
   for (const [typed, result] of [['47', '47'], ['999', '300'], ['0', '1']]) {
     await field.fill(typed)
@@ -111,7 +111,7 @@ test('custom durations stay within 1 to 300 seconds', async ({ page }) => {
 })
 
 test('transparent videos are always MOV', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/motion')
   await page.getByRole('radio', { name: 'Transparent' }).click()
   await expect(page.getByRole('radio', { name: 'MOV' })).toBeChecked()
   await page.getByRole('radio', { name: 'MP4' }).click()

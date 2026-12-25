@@ -1,0 +1,171 @@
+import { readFileSync } from 'node:fs'
+import { expect, type Page, test } from '@playwright/test'
+
+/** A red ring around a white circle on a white page, with a blue square, as a blurry JPG. */
+const drawPicture = (page: Page, type = 'image/jpeg', transparent = false) =>
+  page.evaluate(
+    async ([type, transparent]) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 600
+      canvas.height = 400
+      const ctx = canvas.getContext('2d')!
+      if (!transparent) {
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, 600, 400)
+      }
+      ctx.strokeStyle = '#d02020'
+      ctx.lineWidth = 40
+      ctx.beginPath()
+      ctx.arc(200, 200, 100, 0, 7)
+      ctx.stroke()
+      ctx.fillStyle = '#2040c0'
+      ctx.fillRect(400, 120, 140, 160)
+      return canvas.toDataURL(type, 0.8).split(',')[1]
+    },
+    [type, transparent] as const,
+  )
+
+async function addPictures(page: Page, files: { name: string; base64: string; type?: string }[]) {
+  await page.getByLabel('Add pictures').setInputFiles(
+    files.map(({ name, base64, type = 'image/jpeg' }) => ({
+      name,
+      mimeType: type,
+      buffer: Buffer.from(base64, 'base64'),
+    })),
+  )
+}
+
+const summary = (page: Page) => page.getByTestId('summary')
+
+async function download(page: Page, button: string) {
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: button }).click(),
+  ])
+  return { name: file.suggestedFilename(), content: readFileSync(await file.path()) }
+}
+
+/** Colors at some places of an SVG, measured in parts of its size. Empty means transparent. */
+const readColors = (page: Page, svg: string, places: [number, number][]) =>
+  page.evaluate(
+    async ([svg, places]) => {
+      const image = new Image()
+      image.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 1000
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(image, 0, 0, 1000, 1000)
+      return places.map(([x, y]) => {
+        const [r, g, b, a] = ctx.getImageData(x * 1000, y * 1000, 1, 1).data
+        if (a === 0) return ''
+        return r > 230 && g > 230 ? 'white' : r > b ? 'red' : 'blue'
+      })
+    },
+    [svg, places] as const,
+  )
+
+const RING: [number, number] = [100 / 600, 0.5]
+const INSIDE: [number, number] = [200 / 600, 0.5]
+const SQUARE: [number, number] = [470 / 600, 0.5]
+const CORNER: [number, number] = [0.02, 0.02]
+
+test('the main menu leads to both apps and back', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: /Image to Vector/ }).click()
+  await expect(page.getByRole('heading', { name: 'Prayogi1997 Image to Vector' })).toBeVisible()
+  await page.getByRole('link', { name: 'Main menu' }).click()
+  await page.getByRole('link', { name: /Html to Video Motion/ }).click()
+  await expect(page.getByRole('heading', { name: 'Prayogi1997 Html to Video Motion' })).toBeVisible()
+})
+
+test('a noisy JPG becomes a few clean shapes, as SVG and EPS', async ({ page }) => {
+  await page.goto('/#/vector')
+  await addPictures(page, [{ name: 'logo.jpg', base64: await drawPicture(page) }])
+  // Page, ring, inside of the ring, square.
+  await expect(summary(page)).toContainText('4 shapes, 3 colors, 4899 × 3266', { timeout: 20_000 })
+
+  const svg = await download(page, 'Download SVG')
+  expect(svg.name).toBe('logo.svg')
+  const text = svg.content.toString()
+  expect(await readColors(page, text, [RING, INSIDE, SQUARE, CORNER])).toEqual([
+    'red', 'white', 'blue', 'white',
+  ])
+  const eps = await download(page, 'Download EPS')
+  expect(eps.name).toBe('logo.eps')
+  const lines = eps.content.toString().split('\n')
+  expect(lines[0]).toBe('%!PS-Adobe-3.0 EPSF-3.0')
+  expect(lines[1]).toBe('%%BoundingBox: 0 0 4899 3266')
+  expect(lines.filter((line) => line === 'f')).toHaveLength(4)
+  expect(lines.every((line) => line.length < 255)).toBe(true)
+})
+
+test('only the outer background is removed', async ({ page }) => {
+  await page.goto('/#/vector')
+  await page.getByRole('radio', { name: 'Remove' }).click()
+  await addPictures(page, [{ name: 'logo.jpg', base64: await drawPicture(page) }])
+  await expect(summary(page)).toContainText('3 shapes', { timeout: 20_000 })
+  const { content } = await download(page, 'Download SVG')
+  expect(await readColors(page, content.toString(), [RING, INSIDE, SQUARE, CORNER])).toEqual([
+    'red', 'white', 'blue', '',
+  ])
+})
+
+test('holes of a transparent PNG stay open', async ({ page }) => {
+  await page.goto('/#/vector')
+  const base64 = await drawPicture(page, 'image/png', true)
+  await addPictures(page, [{ name: 'logo.png', base64, type: 'image/png' }])
+  await expect(summary(page)).toContainText('2 shapes, 2 colors', { timeout: 20_000 })
+  const { content } = await download(page, 'Download SVG')
+  expect(await readColors(page, content.toString(), [RING, INSIDE, SQUARE, CORNER])).toEqual([
+    'red', '', 'blue', '',
+  ])
+})
+
+test('one color, square artboard, and settings that are remembered', async ({ page }) => {
+  await page.goto('/#/vector')
+  await addPictures(page, [{ name: 'logo.jpg', base64: await drawPicture(page) }])
+  await page.getByRole('radio', { name: 'One color' }).click()
+  await page.getByLabel('Color of the silhouette').fill('#2040c0')
+  await page.getByLabel('Artboard').selectOption('square')
+  await expect(summary(page)).toContainText('4 shapes, 2 colors, 4000 × 4000', { timeout: 20_000 })
+  const { content } = await download(page, 'Download SVG')
+  // The picture is centered, and the margins above and below have its background color.
+  expect(await readColors(page, content.toString(), [RING, INSIDE, SQUARE, CORNER])).toEqual([
+    'blue', 'white', 'blue', 'white',
+  ])
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'One color' })).toBeChecked()
+  await expect(page.getByLabel('Artboard')).toHaveValue('square')
+})
+
+test('many pictures download as one ZIP, and a broken one is reported', async ({ page }) => {
+  await page.goto('/#/vector')
+  const base64 = await drawPicture(page)
+  await addPictures(page, [
+    { name: 'rusak.png', base64: Buffer.from('not a picture').toString('base64'), type: 'image/png' },
+    { name: 'logo.jpg', base64 },
+    { name: 'logo.png', base64 },
+  ])
+  await expect(page.getByRole('alert')).toContainText('could not be opened')
+  await expect(page.getByRole('button', { name: 'Download all (ZIP)' })).toBeEnabled({
+    timeout: 30_000,
+  })
+  const { name, content } = await download(page, 'Download all (ZIP)')
+  expect(name).toBe('vectors.zip')
+  const text = content.toString('latin1')
+  for (const file of ['EPS/logo.eps', 'EPS/logo-2.eps', 'SVG/logo.svg', 'SVG/logo-2.svg']) {
+    expect(text).toContain(file)
+  }
+  expect(text).not.toContain('rusak')
+  await page.getByRole('button', { name: 'Remove rusak' }).click()
+  await expect(page.getByRole('heading', { name: 'logo' })).toBeVisible()
+})
+
+test('the vector page fits a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/#/vector')
+  await addPictures(page, [{ name: 'logo.jpg', base64: await drawPicture(page) }])
+  await expect(summary(page)).toContainText('shapes', { timeout: 20_000 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+})

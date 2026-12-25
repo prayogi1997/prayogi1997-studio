@@ -25,7 +25,7 @@ export async function openWith(page: Page, code: string, settings: Partial<Video
       localStorage.setItem('html-to-video-motion', value)
     }
   }, JSON.stringify(saved))
-  await page.goto('/')
+  await page.goto('/#/motion')
 }
 
 export const preview = (page: Page) => page.frameLocator('iframe[title="Animation preview"]')

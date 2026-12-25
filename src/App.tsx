@@ -1,25 +1,32 @@
-import { Header } from './components/Header'
-import { PreviewPanel } from './components/PreviewPanel'
-import { RenderStatus } from './components/RenderStatus'
-import { SettingsPanel } from './components/SettingsPanel'
-import { SourcePanel } from './components/SourcePanel'
-import { Timeline } from './components/Timeline'
+import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
+import { HomePage } from './components/HomePage'
+
+// Each app loads only when it is opened.
+const MotionApp = lazy(() => import('./components/MotionApp'))
+const VectorApp = lazy(() => import('./vector/VectorApp'))
+
+const PAGES = {
+  '#/motion': { title: 'Prayogi1997 Html to Video Motion', Page: MotionApp },
+  '#/vector': { title: 'Prayogi1997 Image to Vector', Page: VectorApp },
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
 
 export function App() {
+  const hash = useSyncExternalStore(subscribe, () => location.hash)
+  const page = hash in PAGES ? PAGES[hash as keyof typeof PAGES] : null
+
+  useEffect(() => {
+    document.title = page?.title ?? 'Prayogi1997'
+  }, [page])
+
+  if (!page) return <HomePage />
   return (
-    <div className="flex min-h-full flex-col lg:h-full lg:min-h-[720px]">
-      <Header />
-      <RenderStatus />
-      <main className="flex min-h-0 flex-1 flex-col">
-        <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_clamp(390px,31vw,560px)]">
-          <PreviewPanel />
-          <div className="flex min-h-0 min-w-0 flex-col border-t border-line bg-panel lg:overflow-y-auto lg:border-t-0 lg:border-l">
-            <SourcePanel />
-            <SettingsPanel />
-          </div>
-        </div>
-        <Timeline />
-      </main>
-    </div>
+    <Suspense fallback={<p className="p-5 text-sm text-muted">Loading…</p>}>
+      <page.Page />
+    </Suspense>
   )
 }
