@@ -1,16 +1,18 @@
 // Prepares a picture for tracing. Edges of a JPG or PNG are blurred over a few pixels, and a
 // tracer turns every blurred step into a sliver. This reduces the picture to a few flat colors
 // with hard edges first.
-import { colorAt, findGradients, type Gradient, removeNoise, type Rgb } from './gradient.ts'
-import type { VectorOptions } from './options.ts'
+import { colorAt, findSmoothAreas, type Gradient, measureBlur, removeNoise, type Rgb } from './gradient.ts'
+import type { Detail, VectorOptions } from './options.ts'
 
 /** #rrggbb or a gradient. */
 export type Paint = string | Gradient
 
 export interface FlatPicture {
   /** For every pixel, its number in `paints` or TRANSPARENT. */
-  labels: Uint8Array
+  labels: Uint16Array
   paints: Paint[]
+  /** The steps of one soft shadow share a group. Every other label has its own. */
+  groupOf: Uint16Array
   /** The original pixels (RGBA), to find the exact position of blurred edges. */
   original: Uint8ClampedArray
   width: number
@@ -19,7 +21,10 @@ export interface FlatPicture {
   background: string | null
 }
 
-export const TRANSPARENT = 255
+export const TRANSPARENT = 65535
+const LABELS = 65536
+/** Color difference between two steps of a soft shadow. */
+const SHADE_STEPS: Record<Detail, number> = { low: 14, medium: 8, high: 5 }
 const BITS = 5
 const BINS = 1 << (3 * BITS)
 /** Colors closer than this look the same. 0 to about 441 is the range. */
@@ -80,10 +85,10 @@ function findPalette(
     for (let i = 0; i < rgba.length; i += 4) if (rgba[i + 3] >= 128) add(i)
   }
 
-  const bins = [...counts.keys()].filter((bin) => counts[bin] > 0)
-  bins.sort((a, b) => counts[b] - counts[a])
   const mean = (bin: number) =>
     [0, 1, 2].map((c) => sums[bin * 3 + c] / counts[bin]) as Rgb
+  const bins = [...counts.keys()].filter((bin) => counts[bin] > 0)
+  bins.sort((a, b) => counts[b] - counts[a])
 
   let palette: Rgb[] = []
   // Noise makes a cloud of bins around every real color, so skip rare ones.
@@ -95,6 +100,8 @@ function findPalette(
       palette.push(color)
     }
   }
+  // Everything may be described already.
+  if (palette.length === 0) return []
   // k-means: move every color to the middle of the pixels it stands for.
   for (let round = 0; round < 4; round++) {
     const totals = palette.map(() => [0, 0, 0, 0])
@@ -124,21 +131,23 @@ function findPalette(
   palette = palette.filter((color, i) =>
     palette.slice(0, i).every((other) => distance2(other, color) > MIN_COLOR_DISTANCE ** 2),
   )
-  // Almost white and almost black are meant to be white and black.
-  return palette.map((color): Rgb => {
-    if (color.every((value) => value > 249)) return [255, 255, 255]
-    if (color.every((value) => value < 6)) return [0, 0, 0]
-    return color
-  })
+  return palette.map(toPure)
+}
+
+/** Almost white and almost black are meant to be white and black. */
+function toPure(color: Rgb): Rgb {
+  if (color.every((value) => value > 249)) return [255, 255, 255]
+  if (color.every((value) => value < 6)) return [0, 0, 0]
+  return color
 }
 
 function labelPixels(rgba: Uint8ClampedArray, palette: Rgb[]) {
-  const table = new Uint8Array(BINS)
+  const table = new Uint16Array(BINS)
   for (let bin = 0; bin < BINS; bin++) {
     const color: Rgb = [bin >> 10, (bin >> 5) & 31, bin & 31].map((v) => v * 8 + 4) as Rgb
     table[bin] = nearest(palette, color)
   }
-  const labels = new Uint8Array(rgba.length / 4)
+  const labels = new Uint16Array(rgba.length / 4)
   for (let p = 0, i = 0; p < labels.length; p++, i += 4) {
     labels[p] = rgba[i + 3] < 128 ? TRANSPARENT : table[binOf(rgba[i], rgba[i + 1], rgba[i + 2])]
   }
@@ -151,109 +160,148 @@ function labelPixels(rgba: Uint8ClampedArray, palette: Rgb[]) {
  */
 function sharpenEdges(
   rgba: Uint8ClampedArray,
-  labels: Uint8Array,
+  labels: Uint16Array,
+  /** Steps of the same shadow belong together. There are no edges between them. */
+  groupOf: Uint16Array,
+  isShadow: Uint8Array,
   colorOf: (label: number, x: number, y: number) => Rgb,
   width: number,
   height: number,
+  /**
+   * Only colors that continue for `depth` pixels in all directions count, up to `radius` pixels
+   * away. `maxError`: how far a mixture may be from the straight line between two colors.
+   */
+  { depth, radius, maxError }: { depth: number; radius: number; maxError: number },
 ) {
-  const radius = 3
-  const solid = new Uint8Array(labels.length)
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
-      const p = y * width + x
-      const label = labels[p]
-      solid[p] = +(
-        labels[p - 1] === label &&
-        labels[p + 1] === label &&
-        labels[p - width] === label &&
-        labels[p + width] === label &&
-        labels[p - width - 1] === label &&
-        labels[p - width + 1] === label &&
-        labels[p + width - 1] === label &&
-        labels[p + width + 1] === label
-      )
+  let solid = new Uint8Array(labels.length).fill(1)
+  for (let round = 0; round < depth; round++) {
+    const inner = new Uint8Array(labels.length)
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const p = y * width + x
+        if (!solid[p]) continue
+        const group = groupOf[labels[p]]
+        const isSame = (q: number) => solid[q] === 1 && groupOf[labels[q]] === group
+        inner[p] = +(
+          isSame(p - 1) &&
+          isSame(p + 1) &&
+          isSame(p - width) &&
+          isSame(p + width) &&
+          isSame(p - width - 1) &&
+          isSame(p - width + 1) &&
+          isSame(p + width - 1) &&
+          isSame(p + width + 1)
+        )
+      }
     }
+    solid = inner
   }
+  const nearby: [number, number][] = []
+  for (let v = -radius; v <= radius; v++) for (let u = -radius; u <= radius; u++) nearby.push([u, v])
+  nearby.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2)
   const result = labels.slice()
   const around: number[] = []
+  const groups: number[] = []
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const p = y * width + x
       if (solid[p] || labels[p] === TRANSPARENT) continue
+      if (depth > 1 && isShadow[labels[p]]) continue
       around.length = 0
-      for (let v = Math.max(0, y - radius); v <= Math.min(height - 1, y + radius); v++) {
-        for (let u = Math.max(0, x - radius); u <= Math.min(width - 1, x + radius); u++) {
-          const q = v * width + u
-          if (solid[q] && labels[q] !== TRANSPARENT && !around.includes(labels[q])) around.push(labels[q])
-        }
+      groups.length = 0
+      for (const [u, v] of nearby) {
+        if (x + u < 0 || y + v < 0 || x + u >= width || y + v >= height) continue
+        const q = p + v * width + u
+        if (!solid[q] || labels[q] === TRANSPARENT) continue
+        // Of every group, the nearest color counts.
+        const group = groupOf[labels[q]]
+        if (groups.includes(group)) continue
+        groups.push(group)
+        around.push(labels[q])
       }
-      if (around.length < 2) continue
+      // The colors of a shadow change quickly, so only the nearest ones tell where its edge is.
+      if (depth > 1 && around.some((label) => isShadow[label])) continue
       const color: Rgb = [rgba[p * 4], rgba[p * 4 + 1], rgba[p * 4 + 2]]
-      let best = 45 ** 2 // how far a mixture may be from the straight line between two colors
+      const colors = around.map((label) => colorOf(label, x, y))
+      let bestLabel = labels[p]
+      let best = maxError ** 2
+      if (around.length === 1 && distance2(colors[0], color) < 15 ** 2) bestLabel = around[0]
       for (let i = 0; i < around.length; i++) {
         for (let j = i + 1; j < around.length; j++) {
-          const a = colorOf(around[i], x, y)
-          const b = colorOf(around[j], x, y)
+          const a = colors[i]
+          const b = colors[j]
           const length2 = distance2(a, b) || 1
           let t = 0
           for (let c = 0; c < 3; c++) t += ((color[c] - a[c]) * (b[c] - a[c])) / length2
           t = Math.min(1, Math.max(0, t))
-          const mixed = a.map((value, c) => value + (b[c] - value) * t) as Rgb
-          const error = distance2(mixed, color)
+          let error = 0
+          for (let c = 0; c < 3; c++) error += (a[c] + (b[c] - a[c]) * t - color[c]) ** 2
           if (error < best) {
             best = error
-            result[p] = t < 0.5 ? around[i] : around[j]
+            bestLabel = t < 0.5 ? around[i] : around[j]
           }
         }
       }
+      if (groupOf[bestLabel] !== groupOf[labels[p]]) result[p] = bestLabel
     }
   }
   return result
 }
 
 /** Smooths jagged outlines: every pixel near one takes the most common label around it. */
-function smoothOutlines(labels: Uint8Array, width: number, height: number, radius: number) {
-  const offsets: number[] = []
+function smoothOutlines(
+  labels: Uint16Array,
+  groupOf: Uint16Array,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  const circle: [number, number][] = []
   for (let v = -radius; v <= radius; v++) {
     for (let u = -radius; u <= radius; u++) {
-      if (u * u + v * v <= radius * radius + 1) offsets.push(v * width + u)
+      if (u * u + v * v <= radius * radius + 1) circle.push([u, v])
     }
   }
+  circle.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2)
+  const offsets = circle.map(([u, v]) => v * width + u)
   const result = labels.slice()
-  const counts = new Uint8Array(256)
+  const counts = new Uint8Array(LABELS)
   for (let y = radius; y < height - radius; y++) {
     for (let x = radius; x < width - radius; x++) {
       const p = y * width + x
-      const label = labels[p]
-      // Far from an outline when the edge of the circle has the same color.
+      const group = groupOf[labels[p]]
+      // Far from an outline when the edge of the circle belongs to the same group.
       if (
-        labels[p - radius] === label &&
-        labels[p + radius] === label &&
-        labels[p - radius * width] === label &&
-        labels[p + radius * width] === label &&
-        labels[p - 1] === label &&
-        labels[p + 1] === label &&
-        labels[p - width] === label &&
-        labels[p + width] === label
+        groupOf[labels[p - radius]] === group &&
+        groupOf[labels[p + radius]] === group &&
+        groupOf[labels[p - radius * width]] === group &&
+        groupOf[labels[p + radius * width]] === group &&
+        groupOf[labels[p - 1]] === group &&
+        groupOf[labels[p + 1]] === group &&
+        groupOf[labels[p - width]] === group &&
+        groupOf[labels[p + width]] === group
       ) {
         continue
       }
-      let best = label
-      for (const offset of offsets) counts[labels[p + offset]]++
+      let best = group
+      for (const offset of offsets) counts[groupOf[labels[p + offset]]]++
       for (const offset of offsets) {
-        const other = labels[p + offset]
+        const other = groupOf[labels[p + offset]]
         if (counts[other] > counts[best]) best = other
       }
-      for (const offset of offsets) counts[labels[p + offset]] = 0
-      result[p] = best
+      for (const offset of offsets) counts[groupOf[labels[p + offset]]] = 0
+      if (best !== group) {
+        // The offsets are sorted by distance.
+        result[p] = labels[p + offsets.find((offset) => groupOf[labels[p + offset]] === best)!]
+      }
     }
   }
   return result
 }
 
 /** Label that covers most of the picture's edge. */
-function edgeLabel(labels: Uint8Array, width: number, height: number) {
-  const counts = new Uint32Array(256)
+function edgeLabel(labels: Uint16Array, width: number, height: number) {
+  const counts = new Uint32Array(LABELS)
   for (let x = 0; x < width; x++) {
     counts[labels[x]]++
     counts[labels[(height - 1) * width + x]]++
@@ -262,11 +310,13 @@ function edgeLabel(labels: Uint8Array, width: number, height: number) {
     counts[labels[y * width]]++
     counts[labels[y * width + width - 1]]++
   }
-  return counts.indexOf(Math.max(...counts))
+  let best = 0
+  for (let label = 0; label < LABELS; label++) if (counts[label] > counts[best]) best = label
+  return best
 }
 
 /** Makes the area that is connected to the edge transparent. The same color inside stays. */
-function clearBackground(labels: Uint8Array, background: Set<number>, width: number, height: number) {
+function clearBackground(labels: Uint16Array, background: Set<number>, width: number, height: number) {
   const queue: number[] = []
   const visit = (p: number) => {
     if (!background.has(labels[p])) return
@@ -319,9 +369,9 @@ function flattenToSilhouette(rgba: Uint8ClampedArray, width: number, height: num
     brightness[p] = value * alpha + 255 * (1 - alpha)
   }
   // With a transparent background, the object itself is the silhouette.
-  if (hasAlpha) return brightness.map((_, p) => (rgba[p * 4 + 3] < 128 ? 0 : 1))
+  if (hasAlpha) return Uint16Array.from(brightness, (_, p) => (rgba[p * 4 + 3] < 128 ? 0 : 1))
   const threshold = findThreshold(brightness)
-  const labels = brightness.map((value) => (value <= threshold ? 1 : 0))
+  const labels = Uint16Array.from(brightness, (value) => (value <= threshold ? 1 : 0))
   // A light logo on a dark background: the logo is what matters.
   if (edgeLabel(labels, width, height) === 1) return labels.map((label) => 1 - label)
   return labels
@@ -331,11 +381,12 @@ export function flatten(
   rgba: Uint8ClampedArray,
   width: number,
   height: number,
-  options: Pick<VectorOptions, 'colors' | 'gradients' | 'removeBackground' | 'singleColor'>,
+  options: Pick<VectorOptions, 'colors' | 'detail' | 'gradients' | 'removeBackground' | 'singleColor'>,
 ): FlatPicture {
   let paints: Paint[]
-  let labels: Uint8Array
+  let labels: Uint16Array
   let original = rgba
+  const groupOf = Uint16Array.from({ length: LABELS }, (_, label) => label)
   if (options.singleColor) {
     paints = ['#ffffff', options.singleColor]
     labels = flattenToSilhouette(rgba, width, height)
@@ -343,35 +394,88 @@ export function flatten(
     const smooth = removeNoise(rgba, width, height)
     const clean = Uint8ClampedArray.from(smooth)
     original = clean
-    const gradients: Gradient[] = []
-    const gradientOf = new Uint8Array(width * height) // counted from 1
+    const blur = Math.min(6, measureBlur(rgba, width, height))
     const taken = new Uint8Array(width * height)
+    const smoothPaints: (Rgb | Gradient)[] = []
+    const groups: number[] = []
+    const indexOfGroup = new Map<number, number>()
+    let paintOf: Int32Array | null = null
     if (options.gradients) {
-      findGradients(smooth, rgba, width, height, (gradient, pixels) => {
-        gradients.push(gradient)
-        for (const p of pixels) {
-          gradientOf[p] = gradients.length
-          taken[p] = 1
+      const areas = findSmoothAreas(smooth, rgba, width, height, SHADE_STEPS[options.detail], blur)
+      // Areas with the same color, such as the letters of a word, share one paint.
+      const flat: { color: Rgb; index: number }[] = []
+      const indexes = areas.paints.map(({ paint, group }, i) => {
+        const isAlone = group === i && areas.paints[i + 1]?.group !== i
+        if (Array.isArray(paint) && isAlone) {
+          const same = flat.find(({ color }) => distance2(color, paint) < 7 ** 2)
+          if (same) return same.index
+          flat.push({ color: paint, index: smoothPaints.length })
         }
+        if (group === i) indexOfGroup.set(i, smoothPaints.length)
+        groups.push(indexOfGroup.get(group)!)
+        smoothPaints.push(Array.isArray(paint) ? toPure(paint) : paint)
+        return smoothPaints.length - 1
       })
+      paintOf = areas.paintOf.map((paint) => (paint === -1 ? -1 : indexes[paint]))
+      const isFlat = areas.paints.map(
+        ({ paint, group }, i) =>
+          Array.isArray(paint) && group === i && areas.paints[i + 1]?.group !== i,
+      )
+      areas.paintOf.forEach((paint, p) => (taken[p] = +(paint !== -1 && !isFlat[paint])))
     }
-    const palette = findPalette(clean, width, height, options.colors, taken)
-    if (palette.length + gradients.length === 0) {
+    // Only common colors are used for small parts. Others belong to the area they were found in.
+    const sizes = new Uint32Array(smoothPaints.length)
+    paintOf?.forEach((paint) => paint !== -1 && sizes[paint]++)
+    const isCommon = (label: number) =>
+      label >= smoothPaints.length || sizes[label] > width * height * 0.005
+    const known = smoothPaints.filter(
+      (paint, label): paint is Rgb => Array.isArray(paint) && isCommon(label),
+    )
+    // Everything flat counts, or the colors of blurred edges would seem important.
+    const palette = findPalette(clean, width, height, options.colors, taken).filter((color) =>
+      known.every((other) => distance2(other, color) > MIN_COLOR_DISTANCE ** 2),
+    )
+    if (palette.length + smoothPaints.length === 0) {
       throw new Error('This picture is completely transparent.')
     }
-    paints = [...palette.map(toHex), ...gradients]
-    labels = palette.length > 0 ? labelPixels(clean, palette) : new Uint8Array(width * height)
+    // Small parts, such as thin letters, take the best color of the whole picture.
+    const all = [...smoothPaints, ...palette]
+    paints = all.map((paint) => (Array.isArray(paint) ? toHex(paint) : paint))
+    const isShadow = new Uint8Array(LABELS)
+    groups.forEach((group, label) => {
+      groupOf[label] = group
+      if (group !== label) isShadow[label] = isShadow[group] = 1
+    })
+    // The steps of a shadow are no colors of their own: blurred letters would look like them.
+    const flatLabels = all.flatMap((paint, label) =>
+      Array.isArray(paint) && !isShadow[label] && isCommon(label) ? [label] : [],
+    )
+    const flatColors = flatLabels.map((label) => all[label] as Rgb)
+    labels = new Uint16Array(width * height)
+    if (flatColors.length > 0) {
+      labels = labelPixels(clean, flatColors).map((label) => flatLabels[label] ?? TRANSPARENT)
+    }
     for (let p = 0; p < labels.length; p++) {
       if (rgba[p * 4 + 3] < 128) labels[p] = TRANSPARENT
-      else if (gradientOf[p]) labels[p] = palette.length + gradientOf[p] - 1
+      else if (paintOf && paintOf[p] !== -1) labels[p] = paintOf[p]
     }
-    const colorOf = (label: number, x: number, y: number) =>
-      palette[label] ?? colorAt(gradients[label - palette.length], x, y)
-    labels = sharpenEdges(rgba, labels, colorOf, width, height)
+    const colorOf = (label: number, x: number, y: number) => {
+      const paint = all[label]
+      return Array.isArray(paint) ? paint : colorAt(paint, x, y)
+    }
+    // First the edges of large areas, which can be very blurred, then those of details.
+    for (const reach of [
+      { depth: Math.ceil(blur * 0.9), radius: Math.ceil(blur * 2), maxError: 30 },
+      { depth: 1, radius: 3, maxError: 45 },
+    ]) {
+      labels = sharpenEdges(rgba, labels, groupOf, isShadow, colorOf, width, height, reach)
+    }
   }
 
   const radius = Math.min(4, Math.max(1, Math.round(Math.max(width, height) / 500)))
-  for (let round = 0; round < 2; round++) labels = smoothOutlines(labels, width, height, radius)
+  for (let round = 0; round < 2; round++) {
+    labels = smoothOutlines(labels, groupOf, width, height, radius)
+  }
 
   let background = edgeLabel(labels, width, height)
   if (options.removeBackground && background !== TRANSPARENT) {
@@ -392,6 +496,7 @@ export function flatten(
   return {
     labels,
     paints,
+    groupOf,
     original,
     width,
     height,

@@ -128,7 +128,13 @@ function walkOutline(
  * A blurred edge is spread over a few pixels. How much of each color they hold tells where the
  * edge really is, much more precisely than whole pixels can.
  */
-function edgeFinder(original: Uint8ClampedArray, map: Int32Array, width: number, height: number) {
+function edgeFinder(
+  original: Uint8ClampedArray,
+  /** Steps of one shadow have the same group. */
+  groupAt: (p: number) => number,
+  width: number,
+  height: number,
+) {
   const reach = 4
   const inside = [0, 0, 0, 0]
   const change = [0, 0, 0, 0]
@@ -143,10 +149,11 @@ function edgeFinder(original: Uint8ClampedArray, map: Int32Array, width: number,
     if (Math.max(...farX) >= width || Math.max(...farY) >= height) return 0
     const p = y * width + x
     const step = ny * width + nx
-    const [area, other] = [map[p], map[p + step]]
+    const [group, other] = [groupAt(p), groupAt(p + step)]
+    if (group === other) return 0
     for (let k = 1; k < reach; k++) {
       // Thin parts have no clean color to compare with.
-      if (map[p - k * step] !== area || map[p + step + k * step] !== other) return 0
+      if (groupAt(p - k * step) !== group || groupAt(p + step + k * step) !== other) return 0
     }
     let size = 0
     for (let c = 0; c < 4; c++) {
@@ -154,7 +161,7 @@ function edgeFinder(original: Uint8ClampedArray, map: Int32Array, width: number,
       change[c] = read(p + reach * step, c) - inside[c]
       size += change[c] ** 2
     }
-    if (size < 40 ** 2) return 0
+    if (size < 15 ** 2) return 0
     let offset = 0
     for (let k = 1 - reach; k <= reach; k++) {
       let outsidePart = 0
@@ -189,7 +196,7 @@ function contains(outline: Point[], [x, y]: Point) {
 }
 
 export function trace(
-  { labels, paints, original, width, height }: FlatPicture,
+  { labels, paints, groupOf, original, width, height }: FlatPicture,
   detail: Detail,
 ): Shape[] {
   const { speck, tolerance: largest } = DETAILS[detail]
@@ -203,7 +210,8 @@ export function trace(
   }
   const { map, colors, firsts } = areas
 
-  const findEdge = edgeFinder(original, map, width, height)
+  const groupAt = (p: number) => (pixelColors[p] === TRANSPARENT ? TRANSPARENT : groupOf[pixelColors[p]])
+  const findEdge = edgeFinder(original, groupAt, width, height)
   const walks = firsts.map((first, area) =>
     walkOutline(
       first,

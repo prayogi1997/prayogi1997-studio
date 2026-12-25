@@ -214,3 +214,53 @@ test('a gradient becomes one smooth shape, or flat bands on request', async ({ p
   await page.getByRole('radio', { name: 'Flat colors' }).click()
   await expect(summary(page)).not.toContainText('gradient', { timeout: 20_000 })
 })
+
+test('pale clouds and a soft shadow stay visible on a gradient sky', async ({ page }) => {
+  await page.goto('/#/vector')
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 600
+    const ctx = canvas.getContext('2d')!
+    const sky = ctx.createLinearGradient(0, 0, 0, 600)
+    sky.addColorStop(0, '#8fdfe8')
+    sky.addColorStop(1, '#f4fbf8')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, 600, 600)
+    ctx.fillStyle = '#fdfbe6'
+    ctx.beginPath()
+    ctx.arc(120, 460, 80, 0, 7)
+    ctx.fill()
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'
+    ctx.shadowBlur = 40
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(280, 180, 220, 160)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await addPictures(page, [{ name: 'sky.png', base64, type: 'image/png' }])
+  await expect(summary(page)).toContainText('gradient', { timeout: 30_000 })
+  const svg = (await download(page, 'SVG')).content.toString()
+
+  const difference = await page.evaluate(
+    async ([before, after]) => {
+      const [a, b] = await Promise.all(
+        [before, after].map(async (src) => {
+          const image = new Image()
+          image.src = src
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 600
+          const ctx = canvas.getContext('2d')!
+          ctx.drawImage(image, 0, 0, 600, 600)
+          return ctx.getImageData(0, 0, 600, 600).data
+        }),
+      )
+      let visible = 0
+      for (let i = 0; i < a.length; i += 4) {
+        if ([0, 1, 2].some((c) => Math.abs(a[i + c] - b[i + c]) > 12)) visible++
+      }
+      return visible / (a.length / 4)
+    },
+    [`data:image/png;base64,${base64}`, `data:image/svg+xml;base64,${btoa(svg)}`],
+  )
+  expect(difference).toBeLessThan(0.02)
+})

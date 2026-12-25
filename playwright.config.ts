@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 // Own port, so tests never touch an app that is already open on 5173.
-const PORT = 5199
+const PORT = Number(process.env.TEST_PORT ?? 5199)
 // `npm test` checks the source. Set PORTABLE_APP to an extracted "app" folder to check that.
 const portable = process.env.PORTABLE_APP
 

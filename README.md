@@ -58,7 +58,7 @@ Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus. Tand
 |---|---|
 | Color mode | Penuh warna, atau siluet satu warna |
 | Most colors to use | Batas jumlah warna. Lebih sedikit berarti bentuk lebih sederhana |
-| Gradients | Smooth membuat gradasi halus, Flat colors memecahnya menjadi warna rata |
+| Gradients | Smooth membuat gradasi dan bayangan halus, Flat colors memecahnya menjadi warna rata. Pada gambar yang sangat buram, bayangan halus dilewati |
 | Detail | High menyimpan bagian kecil, Low membuangnya |
 | Background | Remove hanya menghapus latar luar. Warna yang sama di dalam objek tetap ada |
 | Artboard | Bentuk halaman. Ukurannya selalu 16 megapiksel |
