@@ -18,9 +18,12 @@ export interface VideoSettings {
   format: VideoFormat
   /** Film grain: 0 is off, 3 is strong. Transparent videos have none. */
   grain: number
+  /** Fills what the code leaves transparent (#rrggbb). Only the website offers this. */
+  backdrop?: string
 }
 
 export const MAX_GRAIN = 3
+export const GREEN_SCREEN = '#00b140'
 
 export const DEFAULT_SETTINGS: VideoSettings = {
   duration: 10,

@@ -3,10 +3,16 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'rea
 import { addImage, deleteProject, listProjects, putProject, type SavedProject } from '../lib/savedDb'
 import { TEMPLATES } from '../lib/templates'
 import { createThumbnail } from '../lib/thumbnail'
-import { applySettings, DEFAULT_SETTINGS, type VideoSettings } from '../lib/video'
+import { applySettings, DEFAULT_SETTINGS, GREEN_SCREEN, type VideoSettings } from '../lib/video'
+import { IS_WEBSITE } from '../lib/website'
 import { usePlaybackStore } from '../store/usePlaybackStore'
 import { queueRender } from '../store/useRenderStore'
 import { useStudioStore } from '../store/useStudioStore'
+
+// A phone makes an MP4 on a green screen much faster than a video with transparency.
+const TEMPLATE_BACKGROUND: Partial<VideoSettings> = IS_WEBSITE
+  ? { background: 'solid', format: 'mp4', backdrop: GREEN_SCREEN }
+  : { background: 'transparent' }
 
 const STORAGE_ERROR = 'The browser could not open or change your saved videos. Check that the disk has free space.'
 
@@ -142,8 +148,10 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <p className="mb-4 text-sm text-muted">
-            These have a transparent background, so you can place them over another video. Change the
-            text and colors near the top of the code.
+            {IS_WEBSITE
+              ? 'These open on a green screen. Choose another color, or Transparent, under Video output.'
+              : 'These have a transparent background, so you can place them over another video.'}{' '}
+            Change the text and colors near the top of the code.
           </p>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {TEMPLATES.map((template) => (
@@ -155,7 +163,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                 onOpen={() =>
                   open(template.code, {
                     duration: template.duration,
-                    background: 'transparent',
+                    ...TEMPLATE_BACKGROUND,
                   })
                 }
               />

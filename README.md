@@ -1,6 +1,6 @@
 # Prayogi1997
 
-Dua aplikasi dalam satu menu utama. Semua proses berjalan di komputer Anda sendiri.
+Dua aplikasi dalam satu menu utama. Semua proses berjalan di perangkat Anda sendiri, baik komputer maupun HP.
 
 - **Html to Video Motion**: ubah animasi HTML atau kode `draw(...)` menjadi video MP4 atau MOV.
 - **Image to Vector**: ubah gambar PNG atau JPG menjadi vektor EPS dan SVG, banyak sekaligus.
@@ -30,13 +30,25 @@ Hasilnya satu file ZIP di folder `release`, lengkap dengan **Tutorial** bergamba
 
 ## Memakai di HP dan tablet
 
-Image to Vector bisa dibuka di browser Android, iPhone, dan iPad sebagai website. Gambar diproses di HP itu sendiri. Html to Video Motion tetap membutuhkan komputer.
+Kedua aplikasi bisa dibuka di browser HP dan tablet sebagai website. Gambar dan video diproses di perangkat itu sendiri, tidak dikirim ke mana pun.
 
 ```
 npm run website
 ```
 
-Unggah **release/Website Image to Vector.zip** ke hosting statis, misalnya Cloudflare Pages. Di layar sentuh gambar diproses pada ukuran yang lebih kecil supaya memorinya cukup, jadi detail halus bisa sedikit berkurang.
+Unggah **release/Website Prayogi1997.zip** ke hosting statis, misalnya Cloudflare Pages.
+
+Yang berbeda dari versi komputer:
+
+- Biarkan halamannya terbuka dan layar menyala selama video dirender. Kalau pindah ke aplikasi lain, render berhenti sementara dan lanjut saat Anda kembali.
+- Template dibuka sebagai MP4 berlatar hijau. Warnanya bisa diganti di **Background**. Pilih **Transparent** untuk MOV transparan, yang lebih lama dibuat dan filenya besar.
+- MOV berlatar warna memakai H.264, bukan ProRes.
+- Huruf bawaan Windows, misalnya Segoe UI, diganti huruf bawaan HP.
+- 4K hanya bisa di perangkat yang mendukungnya.
+- Animasi SVG dengan `<animate>` hanya bisa dirender di komputer.
+- Di layar sentuh, gambar untuk vektor diproses pada ukuran lebih kecil supaya memorinya cukup, jadi detail halus bisa sedikit berkurang.
+
+Sudah dicoba di Android. Di iPhone dan iPad belum.
 
 ## Cara membuat video
 
@@ -70,7 +82,7 @@ Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus. Tand
 | Most colors to use | Batas jumlah warna. Lebih sedikit berarti bentuk lebih sederhana |
 | Gradients | Smooth membuat gradasi dan bayangan halus, Flat colors memecahnya menjadi warna rata. Pada gambar yang sangat buram, bayangan halus dilewati |
 | Detail | High menyimpan bagian kecil, Low membuangnya |
-| Background | Remove hanya menghapus latar luar. Warna yang sama di dalam objek tetap ada |
+| Background | Remove outside hanya menghapus latar luar. Remove all juga menghapusnya di dalam bingkai, huruf, dan lubang |
 | Artboard | Bentuk halaman. Ukurannya selalu 16 megapiksel |
 
 Paling cocok untuk logo, ikon, dan ilustrasi berwarna rata. Gradasi lurus dan melingkar (lingkaran atau elips) dikenali dan tetap halus. Foto menjadi pita-pita warna. Shutterstock hanya menerima EPS, sedangkan Adobe Stock menerima EPS dan SVG.
@@ -143,7 +155,7 @@ Yang belum didukung: suara, serta video dan GIF di dalam HTML.
 npm run dev       jalankan dengan pembaruan langsung
 npm test          jalankan semua tes di Chrome
 npm run portable  buat ZIP untuk dibagikan
-npm run website   buat website Image to Vector untuk HP
+npm run website   buat website untuk HP dan tablet
 npm run build     periksa tipe dan buat versi siap pakai
 ```
 
@@ -151,6 +163,6 @@ npm run build     periksa tipe dan buat versi siap pakai
 - `tutorial/` berisi tutorial untuk pengguna versi portable.
 - `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
 - `src/vector/` berisi Image to Vector: `flatten.ts` membersihkan warna, `gradient.ts` mengenali gradasi, `trace.ts` dan `fitCurve.ts` membuat bentuk, `exportVector.ts` menulis SVG dan EPS.
-- `src/website.tsx` adalah titik masuk website untuk HP.
+- `src/mobile/` merender video di browser untuk website, tanpa server. `src/lib/website.ts` menandai versi website.
 - `server/standalone.ts` adalah server versi portable, tanpa Vite.
 - `server/renderVideo.ts` memotret setiap frame dengan Chrome dan menyusunnya dengan FFmpeg.

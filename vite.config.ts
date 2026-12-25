@@ -3,15 +3,13 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { renderApi } from './server/renderApi.ts'
 
-/** `--mode web` makes the website for phones and tablets, which only has Image to Vector. */
+/** `--mode web` makes the website for phones and tablets, which renders videos on the device. */
 const website = (): Plugin => ({
   name: 'website',
   transformIndexHtml: {
     order: 'pre',
     handler: (html) => ({
-      html: html
-        .replace(/<title>.*<\/title>/, '<title>Prayogi1997 Image to Vector</title>')
-        .replace('/src/main.tsx', '/src/website.tsx'),
+      html: html.replace(/<title>.*<\/title>/, '<title>Prayogi1997</title>'),
       tags: [
         { tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/icon-180.png' } },

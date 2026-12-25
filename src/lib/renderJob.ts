@@ -20,6 +20,8 @@ export interface RenderJob {
   settings: VideoSettings
   fileName: string
   fileSize?: number
+  /** Address of the finished video, when it was made on this device. */
+  url?: string
   /** Why the render failed. */
   error?: string
   /** First error thrown by the user's code. The video may still be fine. */

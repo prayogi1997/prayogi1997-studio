@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { IS_WEBSITE } from '../lib/website'
 
 function MotionPicture() {
   return (
@@ -115,7 +116,7 @@ export function HomePage() {
         </AppCard>
       </ul>
       <p className="mt-6 text-sm text-muted">
-        Everything runs on this computer. Your files are not uploaded anywhere.
+        Everything runs on this {IS_WEBSITE ? 'device' : 'computer'}. Your files are not uploaded anywhere.
       </p>
     </main>
   )

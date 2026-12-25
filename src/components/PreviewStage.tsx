@@ -9,6 +9,8 @@ interface PreviewStageProps {
   fps: number
   duration: number
   transparent: boolean
+  /** Color behind the page. White when not given. */
+  backdrop?: string
   onError: (message: string) => void
   /** The page cannot go back in time and has to be loaded again. */
   onRestart: () => void
@@ -22,6 +24,7 @@ export function PreviewStage({
   fps,
   duration,
   transparent,
+  backdrop = '#ffffff',
   onError,
   onRestart,
 }: PreviewStageProps) {
@@ -78,9 +81,12 @@ export function PreviewStage({
         sandbox="allow-scripts"
         srcDoc={html}
         tabIndex={-1}
-        className={`pointer-events-none absolute top-0 left-0 max-w-none origin-top-left border-0 ${transparent ? '' : 'bg-white'}`}
+        className="pointer-events-none absolute top-0 left-0 max-w-none origin-top-left border-0"
         // Browsers paint a frame opaque when its color scheme differs from its page.
-        style={{ width, height, transform: `scale(${scale})`, colorScheme: 'light' }}
+        style={{
+          ...{ width, height, transform: `scale(${scale})`, colorScheme: 'light' },
+          backgroundColor: transparent ? undefined : backdrop,
+        }}
       />
     </div>
   )

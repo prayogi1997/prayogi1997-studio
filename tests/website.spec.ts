@@ -1,0 +1,200 @@
+import { execFileSync } from 'node:child_process'
+import { devices, expect, type Page, test } from '@playwright/test'
+import ffmpegPath from 'ffmpeg-static'
+import type { VideoSettings } from '../src/lib/video.ts'
+import { defaults, preview, speechBubble } from './helpers.ts'
+
+// The website renders on the device itself. Here that is Chrome as a phone.
+const { defaultBrowserType: _, ...phone } = devices['Pixel 7']
+// Emulated dense screens give isolated pages a wrong size, which real ones do not.
+test.use({ ...phone, deviceScaleFactor: 1, baseURL: `http://localhost:${Number(process.env.TEST_PORT ?? 5199) + 1}` })
+test.describe.configure({ timeout: 90_000 })
+
+async function openWith(page: Page, code: string, settings: Partial<VideoSettings>) {
+  const saved = { state: { code, settings: { ...defaults, ...settings } }, version: 2 }
+  await page.addInitScript((value) => {
+    if (location.port && !localStorage.getItem('html-to-video-motion')) {
+      localStorage.setItem('html-to-video-motion', value)
+    }
+  }, JSON.stringify(saved))
+  await page.goto('/#/motion')
+}
+
+const queue = (page: Page) => page.getByRole('list', { name: 'Render queue' })
+const render = (page: Page) => page.getByRole('button', { name: /Render video|Add to queue/ }).tap()
+
+async function download(page: Page) {
+  const link = queue(page).getByRole('link', { name: 'Download' })
+  await expect(link).toBeVisible({ timeout: 60_000 })
+  const [file] = await Promise.all([page.waitForEvent('download'), link.tap()])
+  return { name: file.suggestedFilename(), path: await file.path() }
+}
+
+const ffmpeg = (...args: string[]) =>
+  execFileSync(ffmpegPath!, ['-loglevel', 'error', ...args], { maxBuffer: 1e9 })
+
+/** What FFmpeg says about the video, and how many frames it really holds. */
+function describe(path: string) {
+  let log = ''
+  try {
+    execFileSync(ffmpegPath!, ['-hide_banner', '-i', path], { stdio: 'pipe' })
+  } catch (error) {
+    log = String((error as { stderr: Buffer }).stderr)
+  }
+  const list = ffmpeg('-i', path, '-map', '0:v', '-f', 'framemd5', '-').toString()
+  const hashes = list.split('\n').filter((line) => /^0,/.test(line)).map((line) => line.split(',').pop())
+  return {
+    codec: log.match(/Video: (\w+)/)?.[1],
+    size: log.match(/, (\d+x\d+)/)?.[1],
+    fps: Number(log.match(/([\d.]+) fps/)?.[1]),
+    frames: hashes.length,
+    different: new Set(hashes).size,
+  }
+}
+
+/** Reads pixels (red, green, blue, alpha) of one frame. */
+function readFrame(path: string, frame: number, width: number) {
+  const pixels = ffmpeg(
+    ...['-i', path, '-vf', `select=eq(n\\,${frame}),scale=in_color_matrix=bt709`, '-frames:v', '1'],
+    ...['-pix_fmt', 'rgba', '-f', 'rawvideo', '-'],
+  )
+  return (x: number, y: number) => [...pixels.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)]
+}
+
+function expectColor(actual: number[], expected: number[], tolerance = 6) {
+  const largest = Math.max(...expected.map((value, i) => Math.abs(value - actual[i])))
+  expect(largest, `${actual} should be about ${expected}`).toBeLessThanOrEqual(tolerance)
+}
+
+test('a template becomes an MP4 on a green screen, without a render service', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname))
+  await page.goto('/')
+  await page.getByRole('link', { name: /Html to Video Motion/ }).tap()
+  await page.getByRole('button', { name: 'Templates' }).tap()
+  await page.getByRole('button', { name: 'Open Subscribe button' }).tap()
+  await expect(page.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(/draw/)
+  await page.getByLabel(/Custom duration/).fill('2')
+  await page.getByRole('radio', { name: '30', exact: true }).check()
+  await render(page)
+  const { name, path } = await download(page)
+  expect(name).toMatch(/^video-1920x1080-.*\.mp4$/)
+  const { frames, fps, different, ...video } = describe(path)
+  expect(video).toEqual({ codec: 'h264', size: '1920x1080' })
+  expect(frames).toBe(2 * fps)
+  expect(different).toBeGreaterThan(frames / 3)
+  expectColor(readFrame(path, 0, 1920)(5, 5), [0, 177, 64])
+  expect(requests.filter((path) => path.startsWith('/api'))).toEqual([])
+})
+
+const PAGE = `<!doctype html><html><head><style>
+  :root { --mark: #2040c0 }
+  body { background: #ffe0a0; margin: 0 }
+  @keyframes move { to { transform: translateX(800px) } }
+  @keyframes grow { from { width: 0 } to { width: 600px } }
+  .box { position: absolute; top: 100px; left: 100px; width: 200px; height: 200px; background: #d02020; animation: move 1s linear both }
+  .bar { position: absolute; top: 500px; left: 100px; height: 100px }
+  .bar::before { content: ''; position: absolute; height: 100px; background: var(--mark); animation: grow 1s linear forwards }
+  .late { position: absolute; bottom: 0; right: 0; width: 10vw; height: 10vh; background: #108040 }
+</style></head><body><div class="box"></div><div class="bar"></div><div class="late"></div>
+<canvas id="c" width="200" height="200" style="position:absolute;left:1200px;top:100px"></canvas>
+<script>
+  const gl = c.getContext('webgl')
+  requestAnimationFrame(function draw() { gl.clearColor(1, 0, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); requestAnimationFrame(draw) })
+</script></body></html>`
+
+test('an ordinary HTML page with CSS animations looks as in the preview', async ({ page }) => {
+  await openWith(page, PAGE, { duration: 2 })
+  await expect(preview(page).locator('.box')).toBeVisible()
+  await render(page)
+  const { path } = await download(page)
+  expect(describe(path)).toMatchObject({ frames: 60, fps: 30 })
+  const half = readFrame(path, 15, 1920)
+  expectColor(half(10, 10), [255, 224, 160]) // background of the body
+  expectColor(half(600, 200), [208, 32, 32]) // the box is halfway
+  expectColor(half(300, 200), [255, 224, 160])
+  expectColor(half(250, 550), [32, 64, 192]) // so is the bar, which is a ::before
+  expectColor(half(500, 550), [255, 224, 160])
+  expectColor(half(1900, 1060), [16, 128, 64]) // sizes in vw and vh
+  expectColor(half(1300, 200), [255, 0, 255]) // a 3D canvas
+  const end = readFrame(path, 50, 1920)
+  expectColor(end(1000, 200), [208, 32, 32]) // animations keep their last value
+  expectColor(end(650, 550), [32, 64, 192])
+})
+
+test('a transparent video is a MOV with transparency', async ({ page }) => {
+  const code = `const draw = (ctx, time, w, h) => {
+    ctx.fillStyle = 'rgba(255, 0, 0, 0.5)'; ctx.fillRect(0, 0, w / 2, h)
+    ctx.fillStyle = '#0000ff'; ctx.fillRect(w / 2 + time * 400, 0, 100, 100) }`
+  await openWith(page, code, { duration: 1, background: 'transparent', format: 'mov', aspectRatio: '9:16' })
+  await render(page)
+  const { name, path } = await download(page)
+  expect(name).toMatch(/\.mov$/)
+  expect(describe(path)).toEqual({ codec: 'png', size: '1080x1920', fps: 30, frames: 30, different: 30 })
+  const at = readFrame(path, 15, 1080)
+  expectColor(at(100, 900), [255, 0, 0, 128], 2)
+  expectColor(at(790, 50), [0, 0, 255, 255], 2)
+  expect(at(1000, 900)[3]).toBe(0)
+})
+
+test('4K is sharper, not only larger', async ({ page }) => {
+  // Lines of one real pixel at 4K, which 1080p cannot show.
+  const code = `const draw = (ctx, time, w, h) => { ctx.fillStyle = '#000'; for (let x = 0; x < 100; x++) ctx.fillRect(x, 0, .5, h) }`
+  await openWith(page, code, { duration: 1, resolution: '4k', format: 'mov', background: 'transparent' })
+  await render(page)
+  const { path } = await download(page)
+  expect(describe(path)).toMatchObject({ size: '3840x2160', frames: 30 })
+  const at = readFrame(path, 5, 3840)
+  expect([at(20, 50)[3], at(21, 50)[3], at(22, 50)[3]]).toEqual([255, 0, 255])
+})
+
+test('videos wait for each other, can be cancelled, and a failed one is explained', async ({ page }) => {
+  await openWith(page, speechBubble, { duration: 60 })
+  await render(page)
+  await expect(queue(page)).toContainText('Rendering frame')
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+  const code = page.getByRole('textbox', { name: 'Code', exact: true })
+  await page.getByLabel(/Custom duration/).fill('1')
+  await code.fill('<img src="https://example.invalid/a.png" width="100" height="100"><p>x</p>')
+  await page.route('**/a.png', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      headers: { 'access-control-allow-origin': 'https://other.example' }, // only for another site
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>',
+    }),
+  )
+  await render(page)
+  await code.fill('<h1>Halo</h1>')
+  await render(page)
+  await expect(queue(page).getByRole('listitem')).toHaveCount(3)
+  await expect(queue(page)).toContainText('Waiting')
+  await queue(page).getByRole('button', { name: /Cancel/ }).first().tap()
+  await expect(queue(page).getByRole('alert')).toContainText('could not be loaded', { timeout: 30_000 })
+  const { path } = await download(page)
+  expect(describe(path)).toMatchObject({ frames: 30 })
+})
+
+test('pasting replaces the code, which can be undone, and everything fits the screen', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await openWith(page, '<h1>Lama</h1>', {})
+  await page.evaluate(() => navigator.clipboard.writeText('<h1>Baru</h1>'))
+  await page.getByRole('button', { name: 'Paste' }).tap()
+  await expect(preview(page).locator('h1')).toHaveText('Baru')
+  await page.getByRole('button', { name: 'Undo' }).tap()
+  await expect(preview(page).locator('h1')).toHaveText('Lama')
+  for (const width of [360, 800]) {
+    await page.setViewportSize({ width, height: 800 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+})
+
+test('saved videos get a picture', async ({ page }) => {
+  await openWith(page, '<body style="background:#d02020"><h1>Halo</h1>', {})
+  await page.getByRole('button', { name: 'Templates' }).tap()
+  await page.getByLabel('Name for the current code').fill('Halo')
+  await page.getByRole('button', { name: 'Save', exact: true }).tap()
+  const picture = page.getByRole('button', { name: 'Open Halo' }).locator('img')
+  await expect(picture).toBeVisible({ timeout: 20_000 })
+  const size = await picture.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])
+  expect(size).toEqual([480, 270])
+})

@@ -1,18 +1,23 @@
 import { ClipboardPaste, CodeXml, LayoutGrid, Trash2, Undo2, X } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useSaveFailed, useStudioStore } from '../store/useStudioStore'
+import { IS_TOUCH } from '../lib/website'
 import type { CodeEditorHandle } from './CodeEditor'
 import { TemplatesDialog } from './TemplatesDialog'
+import { TouchEditor } from './TouchEditor'
 
 // The editor is large, so the rest of the app shows up first.
 const CodeEditor = lazy(() => import('./CodeEditor'))
 
+const PLACEHOLDER = 'Paste an HTML page or a draw() script here'
+
 const actionButton =
-  'inline-flex h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium transition-colors enabled:hover:bg-raised disabled:opacity-50'
+  'inline-flex h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium pointer-coarse:h-11 transition-colors enabled:hover:bg-raised disabled:opacity-50'
 
 export function SourcePanel() {
   const code = useStudioStore((s) => s.code)
   const setCode = useStudioStore((s) => s.setCode)
+  const openProject = useStudioStore((s) => s.openProject)
   const replaced = useStudioStore((s) => s.replaced)
   const undoOpen = useStudioStore((s) => s.undoOpen)
   const dismissReplaced = useStudioStore((s) => s.dismissReplaced)
@@ -26,7 +31,9 @@ export function SourcePanel() {
   async function handlePaste() {
     try {
       const text = await navigator.clipboard.readText()
-      editorRef.current?.insert(text)
+      // Without a visible cursor, new code would end up in the middle of the old one.
+      if (IS_TOUCH) openProject(text, {})
+      else editorRef.current?.insert(text)
       setPasteError(false)
     } catch {
       setPasteError(true)
@@ -102,20 +109,26 @@ export function SourcePanel() {
       )}
       {pasteError && (
         <p role="alert" className="bg-inset px-4 pt-3 text-sm text-amber-300">
-          The browser blocked clipboard access. Click the editor and press Ctrl+V instead.
+          {IS_TOUCH
+            ? 'The browser blocked clipboard access. Hold your finger on the text box below and choose Paste.'
+            : 'The browser blocked clipboard access. Click the editor and press Ctrl+V instead.'}
         </p>
       )}
 
       <div className="min-h-0 flex-1 bg-inset">
-        <Suspense fallback={<p className="p-4 text-sm text-muted">Loading the editor…</p>}>
-          <CodeEditor
-            ref={editorRef}
-            value={code}
-            onChange={setCode}
-            label="Code"
-            placeholder="Paste an HTML page or a draw() script here"
-          />
-        </Suspense>
+        {IS_TOUCH ? (
+          <TouchEditor value={code} onChange={setCode} label="Code" placeholder={PLACEHOLDER} />
+        ) : (
+          <Suspense fallback={<p className="p-4 text-sm text-muted">Loading the editor…</p>}>
+            <CodeEditor
+              ref={editorRef}
+              value={code}
+              onChange={setCode}
+              label="Code"
+              placeholder={PLACEHOLDER}
+            />
+          </Suspense>
+        )}
       </div>
     </section>
   )

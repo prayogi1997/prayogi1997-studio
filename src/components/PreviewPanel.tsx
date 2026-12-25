@@ -29,7 +29,7 @@ function SafeZone() {
 }
 
 export function PreviewPanel() {
-  const { aspectRatio, resolution, fps, duration, background } = useStudioStore((s) => s.settings)
+  const { aspectRatio, resolution, fps, duration, background, backdrop } = useStudioStore((s) => s.settings)
   const code = useStudioStore((s) => s.code)
   const { width, height } = getDimensions(resolution, aspectRatio)
   // The page is always laid out at 1080p, so 4K gets sharper instead of smaller.
@@ -139,6 +139,7 @@ export function PreviewPanel() {
               fps={fps}
               duration={duration}
               transparent={background === 'transparent'}
+              backdrop={backdrop}
               onError={handleError}
               onRestart={handleRestart}
             />

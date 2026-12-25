@@ -1,7 +1,8 @@
-import { Download, X } from 'lucide-react'
+import { Download, Play, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { RenderJob } from '../lib/renderJob'
 import { getDimensions } from '../lib/video'
+import { IS_WEBSITE } from '../lib/website'
 import {
   downloadUrl,
   isFinished,
@@ -73,7 +74,7 @@ function JobDetails({ job }: { job: RenderJob }) {
 }
 
 const rowButton =
-  'inline-flex h-8 items-center gap-2 rounded-lg border border-line px-3 transition-colors hover:bg-raised'
+  'inline-flex h-8 items-center gap-2 rounded-lg border border-line px-3 transition-colors hover:bg-raised pointer-coarse:h-11'
 
 /** The render queue: one line per video, under the header. */
 export function RenderStatus() {
@@ -81,6 +82,7 @@ export function RenderStatus() {
   const listRef = useRef<HTMLUListElement>(null)
   const activeIndex = jobs.findIndex((job) => !isFinished(job))
   useEffect(() => void loadRender(), [])
+  const isWorking = IS_WEBSITE && activeIndex !== -1
 
   // Keep the video that is rendering in view when the list is longer than its box.
   useEffect(() => {
@@ -97,6 +99,11 @@ export function RenderStatus() {
           className="shrink-0 border-b border-line px-4 py-2.5 text-sm text-amber-300 sm:px-5"
         >
           {requestError}
+        </p>
+      )}
+      {isWorking && (
+        <p className="shrink-0 px-4 pt-2.5 text-sm text-muted sm:px-5">
+          Keep this page open. The video pauses while you use another app or tab.
         </p>
       )}
       {jobs.length > 0 && (
@@ -116,8 +123,24 @@ export function RenderStatus() {
                   {name}
                 </p>
                 <JobDetails job={job} />
+                {job.url && (
+                  <a
+                    href={job.url}
+                    target="_blank"
+                    aria-label={`Play ${name}`}
+                    className={rowButton}
+                  >
+                    <Play className="size-4 fill-current" aria-hidden />
+                    Play
+                  </a>
+                )}
                 {job.status === 'done' && (
-                  <a href={downloadUrl(job)} aria-label={`Download ${name}`} className={rowButton}>
+                  <a
+                    href={downloadUrl(job)}
+                    download={job.fileName}
+                    aria-label={`Download ${name}`}
+                    className={rowButton}
+                  >
                     <Download className="size-4 text-emerald-300" aria-hidden />
                     Download
                   </a>
@@ -128,7 +151,7 @@ export function RenderStatus() {
                     aria-label={`Remove ${name} from the list`}
                     title="Remove from the list"
                     onClick={() => void removeRender(job)}
-                    className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
+                    className="grid size-8 pointer-coarse:size-11 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
                   >
                     <X className="size-4" aria-hidden />
                   </button>

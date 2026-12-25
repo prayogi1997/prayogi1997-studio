@@ -14,11 +14,18 @@ export default defineConfig({
     channel: 'chrome',
     viewport: { width: 1600, height: 900 },
   },
-  webServer: {
-    command: portable
-      ? `"${portable}/node.exe" "${portable}/server.mjs" --no-open`
-      : `npm run build && npx vite preview --port ${PORT} --strictPort`,
-    env: { PORT: String(PORT) },
-    url: `http://localhost:${PORT}`,
-  },
+  webServer: [
+    {
+      command: portable
+        ? `"${portable}/node.exe" "${portable}/server.mjs" --no-open`
+        : `npm run build && npx vite preview --port ${PORT} --strictPort`,
+      env: { PORT: String(PORT) },
+      url: `http://localhost:${PORT}`,
+    },
+    // The website for phones, for website.spec.ts.
+    {
+      command: `npx vite build --mode web && npx vite preview --mode web --port ${PORT + 1} --strictPort`,
+      url: `http://localhost:${PORT + 1}`,
+    },
+  ],
 })

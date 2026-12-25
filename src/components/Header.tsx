@@ -1,5 +1,5 @@
 import { Download, Zap } from 'lucide-react'
-import { downloadUrl, isRendering, startRender, useRenderStore } from '../store/useRenderStore'
+import { downloadVideo, isRendering, startRender, useRenderStore } from '../store/useRenderStore'
 import { useStudioStore } from '../store/useStudioStore'
 import { AppHeader, headerButton } from './AppHeader'
 
@@ -14,7 +14,7 @@ export function Header() {
           type="button"
           disabled={!latest}
           title={latest ? `Download ${latest.fileName}` : 'Render a video first'}
-          onClick={() => latest && window.location.assign(downloadUrl(latest))}
+          onClick={() => latest && downloadVideo(latest)}
           className={`${headerButton} bg-emerald-400 text-emerald-950 enabled:hover:bg-emerald-300`}
         >
           <Download className="size-4" aria-hidden />

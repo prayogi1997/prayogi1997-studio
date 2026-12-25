@@ -1,5 +1,7 @@
 import { RectangleHorizontal, RectangleVertical } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { GREEN_SCREEN } from '../lib/video'
+import { IS_WEBSITE } from '../lib/website'
 import { useStudioStore } from '../store/useStudioStore'
 import { DurationField } from './DurationField'
 import { Segmented } from './Segmented'
@@ -27,6 +29,10 @@ const FRAME_RATES = [
 const BACKGROUNDS = [
   { value: 'solid', label: 'Solid' },
   { value: 'transparent', label: 'Transparent' },
+] as const
+const BACKDROPS = [
+  { value: '#ffffff', label: 'White' },
+  { value: GREEN_SCREEN, label: 'Green screen' },
 ] as const
 const FORMATS = [
   { value: 'mp4', label: 'MP4' },
@@ -115,6 +121,32 @@ export function SettingsPanel() {
           onChange={(format) => update({ format })}
         />
       </Field>
+      {IS_WEBSITE && settings.background === 'transparent' && (
+        <p className="col-span-2 text-sm text-muted">
+          Transparent videos take longer to make and are large files.
+        </p>
+      )}
+      {IS_WEBSITE && settings.background === 'solid' && (
+        <Field label="Background color" className="col-span-2">
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <Segmented<string>
+                label="Background color"
+                options={BACKDROPS}
+                value={settings.backdrop ?? '#ffffff'}
+                onChange={(backdrop) => update({ backdrop })}
+              />
+            </div>
+            <input
+              type="color"
+              aria-label="Another background color"
+              value={settings.backdrop ?? '#ffffff'}
+              onChange={(event) => update({ backdrop: event.target.value })}
+              className="h-auto min-h-9 w-20 cursor-pointer rounded-lg border border-line bg-inset p-1"
+            />
+          </div>
+        </Field>
+      )}
       <Field
         label={
           settings.background === 'transparent'

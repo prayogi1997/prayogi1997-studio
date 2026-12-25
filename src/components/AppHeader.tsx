@@ -1,6 +1,5 @@
 import { House } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { IS_WEBSITE } from '../lib/website'
 
 export const headerButton =
   'inline-flex h-10 items-center gap-2 rounded-lg px-4 text-[15px] font-semibold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50'
@@ -10,7 +9,6 @@ export function AppHeader({ title, children }: { title: string; children: ReactN
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-panel px-4 py-3 sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
-        {!IS_WEBSITE && (
           <a
             href="#/"
             aria-label="Main menu"
@@ -19,7 +17,6 @@ export function AppHeader({ title, children }: { title: string; children: ReactN
           >
             <House className="size-[18px]" aria-hidden />
           </a>
-        )}
         <img src="/favicon.svg" alt="" className="h-10 w-auto shrink-0" />
         <h1 className="text-lg leading-tight font-bold">{title}</h1>
       </div>

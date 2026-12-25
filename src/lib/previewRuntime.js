@@ -146,7 +146,7 @@
     const width = innerWidth
     const height = innerHeight
     // 4K renders have two real pixels per CSS pixel. The code should not notice that.
-    const density = window.__renderEpoch ? Math.max(1, devicePixelRatio) : 1
+    const density = window.__renderDensity ? window.__renderDensity : window.__renderEpoch ? Math.max(1, devicePixelRatio) : 1
     const canvas = document.createElement('canvas')
     canvas.width = width * density
     canvas.height = height * density

@@ -6,7 +6,7 @@ import { build } from 'vite'
 
 const root = path.resolve(import.meta.dirname, '..')
 const folder = path.join(root, 'release', 'website')
-const zip = path.join(root, 'release', 'Website Image to Vector.zip')
+const zip = path.join(root, 'release', 'Website Prayogi1997.zip')
 
 rmSync(zip, { force: true })
 await build({ root, mode: 'web', logLevel: 'warn', build: { emptyOutDir: true } })
