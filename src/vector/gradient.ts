@@ -244,7 +244,16 @@ function compareDirections(
   samples = DIRECTION_SAMPLES,
 ) {
   const stride = Math.ceil(pixels.length / samples)
-  const sample = pixels.filter((_, i) => i % stride === 0)
+  const picked = pixels.filter((_, i) => i % stride === 0)
+  // A few pixels of a blurred edge weigh more than the whole gradient, so they do not count.
+  const isEdge = (p: number) =>
+    [3, -3, width * 3, -width * 3].some((step) => {
+      const [i, j] = [p * 4, (p + step) * 4]
+      if (j < 0 || j >= colors.length) return false
+      return [0, 1, 2].some((c) => Math.abs(colors[i + c] - colors[j + c]) > EDGE)
+    })
+  const inner = picked.filter((p) => !isEdge(p))
+  const sample = inner.length > picked.length / 2 ? inner : picked
   const xs = Float32Array.from(sample, (p) => p % width)
   const ys = Float32Array.from(sample, (p) => Math.floor(p / width))
   const positions = new Float32Array(sample.length)
@@ -381,20 +390,33 @@ function distanceFrom([cx, cy, u, v]: Ellipse) {
   }
 }
 
-/** To start from: a circle, and ellipses in four directions. */
-const STRETCHES = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]
+/** Ellipses in four directions to start from. */
+const STRETCHES = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]
+
+/** Middle left, right, up, down and diagonally, then more or less stretched. */
+const MOVES = [
+  [1, 0, 0, 0],
+  [-1, 0, 0, 0],
+  [0, 1, 0, 0],
+  [0, -1, 0, 0],
+  [1, 1, 0, 0],
+  [-1, -1, 0, 0],
+  [1, -1, 0, 0],
+  [-1, 1, 0, 0],
+  [0, 0, 1, 0],
+  [0, 0, -1, 0],
+  [0, 0, 0, 1],
+  [0, 0, 0, -1],
+]
 
 /** Every search continues where the last one ended, because it gets nearly the same pixels. */
 function makeFindCircle(): FindDirection {
   let known: Ellipse | null = null
   return (colors, pixels, width) => {
-    const { xs, ys, errorOf: compare } = compareDirections(
-      colors,
-      pixels,
-      width,
-      // The first round only has to find roughly where the ellipse is.
-      known ? DIRECTION_SAMPLES : FIRST_SAMPLES,
-    )
+    const all = compareDirections(colors, pixels, width)
+    const few = compareDirections(colors, pixels, width, FIRST_SAMPLES)
+    const { xs, ys } = all
+    let { errorOf: compare } = known ? all : few
     const [left, right] = [xs.reduce((a, b) => Math.min(a, b)), xs.reduce((a, b) => Math.max(a, b))]
     const [top, bottom] = [ys.reduce((a, b) => Math.min(a, b)), ys.reduce((a, b) => Math.max(a, b))]
     const size = Math.max(right - left, bottom - top)
@@ -408,20 +430,19 @@ function makeFindCircle(): FindDirection {
       return compare(distanceFrom(ellipse))
     }
 
-    /** Moves one value at a time as long as that helps, in smaller and smaller steps. */
+    /** Moves as long as that helps, in smaller and smaller steps. */
     const refine = (from: Ellipse, values: number, step: number, smallest: number) => {
       let best = from
       let bestError = errorOf(from)
       for (; step > smallest; step /= 2) {
         for (let moved = true, round = 0; moved && round < 6; round++) {
           moved = false
-          for (let i = 0; i < values; i++) {
-            for (const sign of [-1, 1]) {
-              const next = best.slice() as Ellipse
-              next[i] += sign * step * (i < 2 ? size : 2)
-              const error = errorOf(next)
-              if (error < bestError) [best, bestError, moved] = [next, error, true]
-            }
+          for (const move of values === 2 ? MOVES.slice(0, 8) : MOVES) {
+            const next = best.map(
+              (value, i) => value + move[i] * step * (i < 2 ? size : 2),
+            ) as Ellipse
+            const error = errorOf(next)
+            if (error < bestError) [best, bestError, moved] = [next, error, true]
           }
         }
       }
@@ -436,20 +457,27 @@ function makeFindCircle(): FindDirection {
       circle = refine([known[0], known[1], 0, 0], 2, 0.02, 0.001)
       stretched = refine(known[2] || known[3] ? known : circle.ellipse, 4, 0.02, 0.001)
     } else {
-      // For every stretch the best middle. A search from one place only can miss the ellipse.
-      const starts = STRETCHES.map(([u, v]) => {
+      // The best middle on a grid. `margin` is how many steps the grid goes outside the area.
+      const findStart = ([u, v]: number[], margin: number) => {
         const guesses: { ellipse: Ellipse; error: number }[] = []
-        for (let i = -1; i <= 5; i++) {
-          for (let j = -1; j <= 5; j++) {
+        for (let i = -margin; i <= 4 + margin; i++) {
+          for (let j = -margin; j <= 4 + margin; j++) {
             const x = left + ((right - left) * i) / 4
             const y = top + ((bottom - top) * j) / 4
             guesses.push({ ellipse: [x, y, u, v], error: errorOf([x, y, u, v]) })
           }
         }
         return leastOf(guesses).ellipse
-      })
-      circle = refine(starts[0], 2, 0.12, 0.01)
-      stretched = leastOf([circle.ellipse, ...starts.slice(1)].map((start) => refine(start, 4, 0.12, 0.01)))
+      }
+      // A search from one place only can miss the ellipse, most of all from outside the area.
+      const middles = [findStart([0, 0], 0), findStart([0, 0], 1)]
+      circle = leastOf(middles.map((start) => refine(start, 2, 0.12, 0.01)))
+      const starts = [circle.ellipse, ...STRETCHES.map((stretch) => findStart(stretch, 0))]
+      stretched = leastOf(starts.map((start) => refine(start, 4, 0.12, 0.01)))
+      // Few pixels are quick but not exact, and pixels that do not fit will be ignored soon.
+      compare = all.errorOf
+      circle = refine(circle.ellipse, 2, 0.05, 0.002)
+      stretched = refine(stretched.ellipse, 4, 0.05, 0.002)
     }
     // Most round gradients are circles.
     known = stretched.error < circle.error * 0.8 ? stretched.ellipse : circle.ellipse
