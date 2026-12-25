@@ -1,6 +1,6 @@
 import type { Point } from './fitCurve.ts'
 import type { FlatPicture } from './flatten.ts'
-import { colorAtOffset, type Gradient, type Rgb } from './gradient.ts'
+import { colorAtOffset, type Gradient, offsetAt, type Rgb } from './gradient.ts'
 import { type Artboard, getArtboard } from './options.ts'
 import type { Shape } from './trace.ts'
 
@@ -107,11 +107,19 @@ showpage
 const toHex = (color: Rgb) =>
   '#' + color.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')
 
-function svgGradient(id: string, { start, end, stops }: Gradient) {
+function svgGradient(id: string, { start, end, ratio, stops }: Gradient) {
   const [x1, y1, x2, y2] = [...start, ...end].map(number)
   const list = stops.map(
     ({ offset, color }) => `<stop offset="${number(offset)}" stop-color="${toHex(color)}"/>`,
   )
+  if (ratio) {
+    const [dx, dy] = [end[0] - start[0], end[1] - start[1]]
+    const place =
+      ratio > 0.99
+        ? `cx="${x1}" cy="${y1}" r="${number(Math.hypot(dx, dy))}"`
+        : `cx="0" cy="0" r="1" gradientTransform="matrix(${[dx, dy, -dy * ratio, dx * ratio, ...start].map(number).join(' ')})"`
+    return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" ${place}>${list.join('')}</radialGradient>`
+  }
   return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${list.join('')}</linearGradient>`
 }
 
@@ -119,29 +127,54 @@ function svgGradient(id: string, { start, end, stops }: Gradient) {
  * Illustrator 8 and older PostScript have no gradients. This draws flat steps, clipped to the
  * shape, that are too small to see. Every step continues under the next, so no gaps show.
  */
-function epsGradient({ start, end, stops }: Gradient, points: Point[], boardHeight: number) {
+function epsGradient(gradient: Gradient, points: Point[], boardHeight: number) {
+  const { stops, ratio } = gradient
   const xs = points.map(([x]) => x)
   const ys = points.map(([, y]) => y)
   const box = [least(xs), least(ys), -least(xs.map((x) => -x)), -least(ys.map((y) => -y))]
-  const [dx, dy] = [end[0] - start[0], end[1] - start[1]]
-  const offsetOf = ([x, y]: Point) =>
-    ((x - start[0]) * dx + (y - start[1]) * dy) / (dx * dx + dy * dy)
 
   let change = 0
   for (let i = 1; i < stops.length; i++) {
     change += Math.max(...stops[i].color.map((v, c) => Math.abs(v - stops[i - 1].color[c])))
   }
   const steps = Math.min(256, Math.max(8, Math.ceil(change / 1.5)))
+  const first = stops[0].offset
+  const offsetOf = (step: number) => first + ((1 - first) * step) / steps
   const output: string[] = []
+  if (ratio) {
+    // From the outside in. The outermost step fills everything.
+    for (let step = steps - 1; step >= 0; step--) {
+      output.push(epsColor(toHex(colorAtOffset(stops, offsetOf(step + 0.5)))))
+      const [left, top, right, bottom] = box.map(number).map(Number)
+      output.push(
+        step === steps - 1
+          ? `${left} ${number(boardHeight - top)} m ${right} ${number(boardHeight - top)} l ${right} ${number(boardHeight - bottom)} l ${left} ${number(boardHeight - bottom)} l h f`
+          : epsEllipse(gradient, offsetOf(step + 1), boardHeight),
+      )
+    }
+    return output
+  }
   for (let step = 0; step < steps; step++) {
-    const from = step === 0 ? -Infinity : step / steps
-    const area = cutBox(box, (point) => offsetOf(point) - from)
+    const from = step === 0 ? -Infinity : offsetOf(step)
+    const area = cutBox(box, ([x, y]) => offsetAt(gradient, x, y) - from)
     if (area.length < 3) continue
-    output.push(epsColor(toHex(colorAtOffset(stops, (step + 0.5) / steps))))
+    output.push(epsColor(toHex(colorAtOffset(stops, offsetOf(step + 0.5)))))
     const corners = area.map(([x, y]) => `${number(x)} ${number(boardHeight - y)}`)
     output.push(corners.map((corner, i) => `${corner} ${i ? 'l' : 'm'}`).join(' ') + ' h f')
   }
   return output
+}
+
+/** All points of a round gradient up to this offset, as four curves. */
+function epsEllipse({ start, end, ratio = 1 }: Gradient, offset: number, boardHeight: number) {
+  const [dx, dy] = [(end[0] - start[0]) * offset, (end[1] - start[1]) * offset]
+  const point = (along: number, across: number) =>
+    `${number(start[0] + along * dx - across * ratio * dy)} ${number(boardHeight - (start[1] + along * dy + across * ratio * dx))}`
+  const k = 0.5523 // makes a curve follow a quarter of a circle
+  const quarters = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(
+    ([a, b]) => `${point(a - b * k, b + a * k)} ${point(a * k - b, b * k + a)} ${point(-b, a)} c`,
+  )
+  return `${point(1, 0)} m ${quarters.join(' ')} h f`
 }
 
 const least = (values: number[]) => values.reduce((a, b) => Math.min(a, b), Infinity)

@@ -249,12 +249,14 @@ export function trace(
   return order.map((area, rank) => {
     let first = firsts[area]
     let ring = pixelsOf[rank]
+    let added = 0
     for (let step = 0; step < OVERLAP; step++) {
       const next: number[] = []
       const visit = (p: number) => {
         if (grown[p] === rank || ranks[map[p]] <= rank) return
         grown[p] = rank
         first = Math.min(first, p)
+        added++
         next.push(p)
       }
       for (const p of ring) {
@@ -271,10 +273,12 @@ export function trace(
       const p = y * width + x
       return map[p] === area || grown[p] === rank
     }
-    const outside = walkOutline(first, width, isInside, (x, y, nx, ny) =>
+    let outside = walkOutline(first, width, isInside, (x, y, nx, ny) =>
       // Where the shape continues under another one, nobody sees its edge.
       map[y * width + x] === area ? findEdge(x, y, nx, ny) : 0,
     )
+    // A ring with a small gap closes when it grows, and would then cover everything inside it.
+    if (enclosedSize(outside) > enclosed[area] + added + outside.length) outside = walks[area]
     const outlines = [fitOutline(outside, tolerance)]
     for (const hole of holes) {
       const start: Point = [(firsts[hole] % width) + 0.5, Math.floor(firsts[hole] / width) + 0.51]

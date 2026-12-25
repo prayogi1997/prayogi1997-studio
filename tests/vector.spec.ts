@@ -240,6 +240,43 @@ test('a gradient becomes one smooth shape, or flat bands on request', async ({ p
   await expect(summary(page)).not.toContainText('gradient', { timeout: 20_000 })
 })
 
+test('round gradients stay round, also inside a frame and stretched', async ({ page }) => {
+  await page.goto('/#/vector')
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 600
+    const ctx = canvas.getContext('2d')!
+    // A stretched glow behind a framed ball that is lit from the upper left.
+    ctx.translate(300, 300)
+    ctx.scale(1, 0.6)
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 480)
+    glow.addColorStop(0, '#5a7be0')
+    glow.addColorStop(1, '#0c1738')
+    ctx.fillStyle = glow
+    ctx.fillRect(-300, -500, 600, 1000)
+    ctx.resetTransform()
+    const ball = ctx.createRadialGradient(260, 250, 0, 260, 250, 230)
+    ball.addColorStop(0, '#fff2b0')
+    ball.addColorStop(1, '#b03a1c')
+    ctx.fillStyle = ball
+    ctx.strokeStyle = '#ffffff'
+    ctx.lineWidth = 20
+    ctx.beginPath()
+    ctx.arc(300, 300, 150, 0, 7)
+    ctx.fill()
+    ctx.stroke()
+    return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
+  })
+  await addPictures(page, [{ name: 'ball.jpg', base64 }])
+  await expect(summary(page)).toContainText('2 gradients', { timeout: 40_000 })
+  const svg = (await download(page, 'Download SVG')).content.toString()
+  expect(svg.match(/<radialGradient/g)).toHaveLength(2)
+  expect(await visibleDifference(page, base64, svg)).toBeLessThan(0.03)
+  // In the EPS they are ellipses, one inside the other.
+  const eps = (await download(page, 'Download EPS')).content.toString()
+  expect(eps.match(/ m( [-\d.]+){6} c.* h f$/gm)!.length).toBeGreaterThan(60)
+})
+
 test('pale clouds and a soft shadow stay visible on a gradient sky', async ({ page }) => {
   await page.goto('/#/vector')
   const base64 = await page.evaluate(() => {

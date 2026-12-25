@@ -674,6 +674,7 @@ export function flatten(
         ? null
         : typeof paint === 'string'
           ? paint
-          : toHex(paint.stops[0].color),
+          : // The outside of a round gradient is its end.
+            toHex(paint.stops[paint.ratio ? paint.stops.length - 1 : 0].color),
   }
 }
