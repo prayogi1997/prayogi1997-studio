@@ -1,6 +1,8 @@
-export const DURATIONS = [5, 10, 15, 30, 60] as const
+/** Durations are whole seconds. */
+export const DURATION_PRESETS = [5, 10, 15, 30, 60] as const
+export const MIN_DURATION = 1
+export const MAX_DURATION = 300
 
-export type Duration = (typeof DURATIONS)[number]
 export type AspectRatio = '16:9' | '9:16'
 export type Resolution = '1080p' | '4k'
 export type FrameRate = 30 | 60
@@ -8,7 +10,7 @@ export type Background = 'solid' | 'transparent'
 export type VideoFormat = 'webm' | 'mp4'
 
 export interface VideoSettings {
-  duration: Duration
+  duration: number
   aspectRatio: AspectRatio
   resolution: Resolution
   fps: FrameRate

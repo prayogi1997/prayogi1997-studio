@@ -5,31 +5,39 @@ import { useStudioStore } from '../store/useStudioStore'
 const iconButton =
   'grid size-9 shrink-0 place-items-center rounded-lg transition-colors enabled:hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45'
 
-/** Seconds between numbered ticks, and small ticks per second. */
+/** Seconds between numbered ticks, and how many small ticks fill that gap. */
 function getScale(duration: number) {
-  if (duration <= 10) return { major: 1, perSecond: 5 }
-  if (duration <= 30) return { major: 5, perSecond: 2 }
-  return { major: 10, perSecond: 1 }
+  if (duration <= 10) return { major: 1, divisions: 5 }
+  if (duration <= 30) return { major: 5, divisions: 10 }
+  if (duration <= 60) return { major: 10, divisions: 10 }
+  if (duration <= 120) return { major: 20, divisions: 10 }
+  return { major: 60, divisions: 12 }
 }
 
 function Ruler({ duration }: { duration: number }) {
-  const { major, perSecond } = getScale(duration)
+  const { major, divisions } = getScale(duration)
+  const ticks = Array.from({ length: Math.ceil((duration * divisions) / major) }, (_, i) => ({
+    second: (i * major) / divisions,
+    isMajor: i % divisions === 0,
+  }))
+  // The end is always numbered, even when it falls between two major ticks.
+  ticks.push({ second: duration, isMajor: true })
+
   return (
-    <div className="absolute inset-x-0 top-0 h-7" aria-hidden>
-      {Array.from({ length: duration * perSecond + 1 }, (_, i) => {
-        const second = i / perSecond
-        const isMajor = second % major === 0
-        const last = second === duration
+    <div data-testid="ruler" className="absolute inset-x-0 top-0 h-7" aria-hidden>
+      {ticks.map(({ second, isMajor }) => {
+        const isEnd = second === duration
+        const hasLabel = isMajor && (isEnd || second === 0 || duration - second >= major / 2)
         return (
           <div
-            key={i}
+            key={second}
             className={`absolute bottom-0 w-px ${isMajor ? 'h-2.5 bg-muted' : 'h-1.5 bg-line'}`}
             style={{ left: `${(second / duration) * 100}%` }}
           >
-            {isMajor && (
+            {hasLabel && (
               <span
                 className={`absolute bottom-full pb-1 text-[13px] leading-none text-muted tabular-nums ${
-                  second === 0 ? 'left-0' : last ? 'right-0' : 'left-1/2 -translate-x-1/2'
+                  second === 0 ? 'left-0' : isEnd ? 'right-0' : 'left-1/2 -translate-x-1/2'
                 }`}
               >
                 {second}s
