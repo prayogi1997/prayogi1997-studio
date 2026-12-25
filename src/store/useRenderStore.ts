@@ -29,7 +29,7 @@ async function request(init?: RequestInit) {
     const isOffline = error instanceof TypeError || error instanceof SyntaxError
     useRenderStore.setState({
       requestError: isOffline
-        ? 'The render service is not running. Start the app with "npm run dev" and try again.'
+        ? 'The render service is not running. Open the app again with "Mulai Aplikasi", then try again.'
         : (error as Error).message,
     })
   }

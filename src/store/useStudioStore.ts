@@ -7,7 +7,12 @@ interface StudioState {
   /** An HTML page, or a bare draw(svg, ...) script. */
   code: string
   settings: VideoSettings
+  /** What the editor held before a template or saved video replaced it. */
+  replaced: Pick<StudioState, 'code' | 'settings'> | null
   setCode: (code: string) => void
+  openProject: (code: string, settings: Partial<VideoSettings>) => void
+  undoOpen: () => void
+  dismissReplaced: () => void
   updateSettings: (patch: Partial<VideoSettings>) => void
 }
 
@@ -60,7 +65,19 @@ export const useStudioStore = create<StudioState>()(
         background: 'solid',
         format: 'mp4',
       },
+      replaced: null,
       setCode: (code) => set({ code }),
+      openProject: (code, patch) =>
+        set((state) => ({
+          code,
+          settings: applySettings(state.settings, patch),
+          replaced:
+            state.code.trim() && state.code !== code
+              ? { code: state.code, settings: state.settings }
+              : null,
+        })),
+      undoOpen: () => set(({ replaced }) => ({ ...replaced, replaced: null })),
+      dismissReplaced: () => set({ replaced: null }),
       updateSettings: (patch) =>
         set((state) => ({ settings: applySettings(state.settings, patch) })),
     }),

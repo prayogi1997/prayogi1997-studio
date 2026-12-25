@@ -11,6 +11,9 @@ const MARUN = '#43122B'
 const MERAH = '#E5402F'
 const TOSKA = '#0E8C80'
 const PUTIH = '#FFFFFF'
+
+// Latar di awal dan akhir. 'none' = transparan. Ganti dengan KUNING untuk latar penuh.
+const LATAR = 'none'
 // =======================================
 
 const FONT = '"Segoe UI Black", "Arial Black", sans-serif'
@@ -74,7 +77,7 @@ function draw(svg, width, height, frame, progress) {
   const jauh = Math.hypot(kolom / 2, baris / 2)
 
   // Saat ubin menutup layar penuh, warna latar diganti tanpa terlihat.
-  const latar = t > 3.3 && t < 8.35 ? MARUN : KUNING
+  const latar = t > 3.3 && t < 8.35 ? MARUN : LATAR
   let isi = `<rect width="${width}" height="${height}" fill="${latar}"/>`
 
   // ----- Ubin kawung -----

@@ -7,7 +7,7 @@ import path from 'node:path'
 import type { Plugin } from 'vite'
 import type { RenderJob, RenderRequest } from '../src/lib/renderJob.ts'
 import { getDimensions, MAX_DURATION, MIN_DURATION } from '../src/lib/video.ts'
-import { renderVideo } from './renderVideo.ts'
+import { renderThumbnail, renderVideo } from './renderVideo.ts'
 
 const MAX_BODY_BYTES = 100 * 1024 * 1024
 
@@ -137,6 +137,16 @@ export function createRenderHandler() {
     // Other websites open in the same browser must not start or stop renders.
     if (req.method !== 'GET' && req.headers.origin !== `http://${req.headers.host}`) {
       throw new RequestError(403, 'Renders can only be started from the app itself.')
+    }
+    if (route === 'POST /thumbnail') {
+      const request = await readRequest(req)
+      if (isActive()) throw new RequestError(409, 'A video is still rendering.')
+      const { duration, fps, aspectRatio } = request.settings
+      const width = aspectRatio === '16:9' ? 480 : 270
+      const image = await renderThumbnail(request, Math.floor((duration * fps) / 2), width)
+      res.setHeader('Content-Type', 'image/png')
+      res.end(image)
+      return
     }
     if (route === 'POST /') {
       await startJob(await readRequest(req))

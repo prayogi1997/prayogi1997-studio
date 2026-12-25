@@ -43,6 +43,7 @@ export default function CodeEditor({ value, onChange, label, placeholder, ref }:
       scrollBeyondLastLine: false,
       stickyScroll: { enabled: false },
       tabSize: 2,
+      unicodeHighlight: { ambiguousCharacters: false }, // no boxes around dashes in text
     })
     editorRef.current = editor
     const listener = model.onDidChangeContent(() => latest.current.onChange(model.getValue()))

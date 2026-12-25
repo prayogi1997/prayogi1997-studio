@@ -8,6 +8,10 @@ const ffmpeg = ffmpegPath!
 
 async function render(page: Page, code: string, settings: Partial<VideoSettings> = {}) {
   await openWith(page, code, { duration: 1, ...settings })
+  return renderAndDownload(page)
+}
+
+async function renderAndDownload(page: Page) {
   await page.getByRole('button', { name: 'Render video' }).click()
   await expect(page.getByRole('button', { name: 'Rendering…' })).toBeVisible()
   await expect(page.getByText(/Your video is ready|could not be rendered/)).toBeVisible({
@@ -95,4 +99,19 @@ test('other websites cannot start a render', async ({ request }) => {
     data: {},
   })
   expect(response.status()).toBe(403)
+})
+
+test('a template renders with real transparency', async ({ page }) => {
+  await openWith(page, '')
+  await page.getByRole('button', { name: 'Templates' }).click()
+  await page.getByRole('button', { name: 'Open Subscribe button' }).click()
+  const duration = page.getByLabel(/Custom duration/)
+  await duration.fill('1')
+  await duration.press('Enter')
+  const file = await renderAndDownload(page)
+  expect(file).toBeTruthy()
+  const vp9 = ['-c:v', 'libvpx-vp9']
+  // Halfway: nothing in the corner, the dark button in the middle.
+  expect(pixel(file, 15, 40, 40, vp9)[3]).toBe(0)
+  expectColor(pixel(file, 15, 960, 455, vp9), [31, 42, 68, 255])
 })

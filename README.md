@@ -33,6 +33,14 @@ Hasilnya satu file ZIP di folder `release`. Penerima mengekstraknya, lalu klik d
 
 Hanya video terakhir yang disimpan. Unduh dulu sebelum merender lagi atau menutup aplikasi.
 
+## Template dan video tersimpan
+
+Klik **Templates** di atas kotak kode untuk memilih contoh siap pakai. Semuanya berlatar transparan dan dirender menjadi WebM, jadi bisa ditaruh di atas video lain. Kalau kode lama ikut terganti, klik **Undo**.
+
+Untuk menyimpan kode sendiri, buka **Templates**, isi namanya di bagian **Saved by you**, lalu klik **Save**. Durasi, rasio, dan pengaturan lain ikut tersimpan. Menyimpan dengan nama yang sama akan mengganti yang lama.
+
+Simpanan ini ada di browser yang Anda pakai. Menghapus data browser juga menghapusnya, jadi simpan kode yang penting sebagai file.
+
 ## Kode yang bisa dipakai
 
 **Halaman HTML**, dengan CSS di dalam `<style>` dan JavaScript di dalam `<script>`. Buat desainnya untuk ukuran 1920 × 1080, atau 1080 × 1920 untuk 9:16. Ukuran ini juga berlaku untuk 4K.
@@ -78,6 +86,7 @@ npm run portable  buat ZIP untuk dibagikan
 npm run build     periksa tipe dan buat versi siap pakai
 ```
 
+- `contoh/` berisi kode template. Daftarnya ada di `src/lib/templates.ts`.
 - `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
 - `server/standalone.ts` adalah server versi portable, tanpa Vite.
 - `server/renderVideo.ts` memotret setiap frame dengan Chrome dan menyusunnya dengan FFmpeg.

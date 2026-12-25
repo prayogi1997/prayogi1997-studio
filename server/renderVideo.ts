@@ -131,10 +131,15 @@ function startEncoder(settings: VideoSettings, outputPath: string) {
   return { process, write, finished }
 }
 
-async function openPage(browser: Browser, { html, settings }: RenderRequest, epoch: number) {
+async function openPage(
+  browser: Browser,
+  { html, settings }: RenderRequest,
+  epoch: number,
+  outputWidth = getDimensions(settings.resolution, settings.aspectRatio).width,
+) {
   // Laid out at 1080p like the preview. 4K doubles the pixel density.
   const viewport = getDimensions('1080p', settings.aspectRatio)
-  const scale = getDimensions(settings.resolution, settings.aspectRatio).width / viewport.width
+  const scale = outputWidth / viewport.width
   const context = await browser.newContext({ viewport, deviceScaleFactor: scale })
   const page = await context.newPage()
   await page.route(PAGE_URL, (route) =>
@@ -182,6 +187,19 @@ async function openPage(browser: Browser, { html, settings }: RenderRequest, epo
 }
 
 const readErrors = (page: Page) => page.evaluate(() => window.__renderErrors[0])
+
+/** One small PNG picture of a frame. */
+export async function renderThumbnail(request: RenderRequest, frame: number, width: number) {
+  const { fps, duration } = request.settings
+  const server = await launchBrowser()
+  try {
+    const browser = await chromium.connect(server.wsEndpoint())
+    const { capture } = await openPage(browser, request, Date.now(), width)
+    return await withTimeout(capture(frame, duration * fps))
+  } finally {
+    await server.kill()
+  }
+}
 
 /** Draw every frame in a hidden browser and encode them into one video file. */
 export async function renderVideo(options: RenderOptions) {

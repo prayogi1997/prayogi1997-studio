@@ -1,7 +1,8 @@
-import { ClipboardPaste, CodeXml, Trash2, Undo2 } from 'lucide-react'
+import { ClipboardPaste, CodeXml, LayoutGrid, Trash2, Undo2, X } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useSaveFailed, useStudioStore } from '../store/useStudioStore'
 import type { CodeEditorHandle } from './CodeEditor'
+import { TemplatesDialog } from './TemplatesDialog'
 
 // The editor is large, so the rest of the app shows up first.
 const CodeEditor = lazy(() => import('./CodeEditor'))
@@ -12,10 +13,14 @@ const actionButton =
 export function SourcePanel() {
   const code = useStudioStore((s) => s.code)
   const setCode = useStudioStore((s) => s.setCode)
+  const replaced = useStudioStore((s) => s.replaced)
+  const undoOpen = useStudioStore((s) => s.undoOpen)
+  const dismissReplaced = useStudioStore((s) => s.dismissReplaced)
   const saveFailed = useSaveFailed()
 
   const editorRef = useRef<CodeEditorHandle>(null)
   const [cleared, setCleared] = useState('')
+  const [showTemplates, setShowTemplates] = useState(false)
   const [pasteError, setPasteError] = useState(false)
 
   async function handlePaste() {
@@ -44,6 +49,10 @@ export function SourcePanel() {
           Code
         </h2>
         <div className="flex gap-1">
+          <button type="button" className={actionButton} onClick={() => setShowTemplates(true)}>
+            <LayoutGrid className="size-4" aria-hidden />
+            Templates
+          </button>
           <button type="button" className={actionButton} onClick={handlePaste}>
             <ClipboardPaste className="size-4" aria-hidden />
             Paste
@@ -67,6 +76,24 @@ export function SourcePanel() {
         </div>
       </div>
 
+      {showTemplates && <TemplatesDialog onClose={() => setShowTemplates(false)} />}
+      {replaced && (
+        <div role="status" className="flex items-center gap-1 bg-raised py-1 pr-2 pl-4 text-sm">
+          <span className="mr-auto">Your previous code was replaced.</span>
+          <button type="button" className={`${actionButton} text-cyan`} onClick={undoOpen}>
+            <Undo2 className="size-4" aria-hidden />
+            Undo
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            className={actionButton}
+            onClick={dismissReplaced}
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+      )}
       {saveFailed && (
         <p role="alert" className="bg-inset px-4 pt-3 text-sm text-amber-300">
           Autosave failed, probably because the code is too large. Keep a copy before you close this
