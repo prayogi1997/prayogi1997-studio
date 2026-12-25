@@ -1,6 +1,6 @@
 # Prayogi1997 Html to Video Motion
 
-Ubah animasi HTML atau kode `draw(...)` menjadi video MP4 atau WebM. Semua proses berjalan di komputer Anda sendiri.
+Ubah animasi HTML atau kode `draw(...)` menjadi video MP4 atau MOV. Semua proses berjalan di komputer Anda sendiri.
 
 ## Yang dibutuhkan
 
@@ -35,7 +35,7 @@ Hanya video terakhir yang disimpan. Unduh dulu sebelum merender lagi atau menutu
 
 ## Template dan video tersimpan
 
-Klik **Templates** di atas kotak kode untuk memilih contoh siap pakai. Semuanya berlatar transparan dan dirender menjadi WebM, jadi bisa ditaruh di atas video lain. Kalau kode lama ikut terganti, klik **Undo**.
+Klik **Templates** di atas kotak kode untuk memilih contoh siap pakai. Semuanya berlatar transparan dan dirender menjadi MOV, jadi bisa ditaruh di atas video lain. Kalau kode lama ikut terganti, klik **Undo**.
 
 Untuk menyimpan kode sendiri, buka **Templates**, isi namanya di bagian **Saved by you**, lalu klik **Save**. Durasi, rasio, dan pengaturan lain ikut tersimpan. Menyimpan dengan nama yang sama akan mengganti yang lama.
 
@@ -62,7 +62,10 @@ Kalau kodenya punya durasi sendiri, misalnya `DURATION = 10`, pilih durasi yang 
 |---|---|
 | Media sosial dan video biasa | MP4, 1080p |
 | Greenscreen | MP4, dengan latar hijau di dalam kode |
-| Latar transparan | Transparent, otomatis menjadi WebM |
+| Kualitas tertinggi untuk microstock | MOV (ProRes 422 HQ), ukuran filenya besar |
+| Latar transparan | Transparent, otomatis menjadi MOV (PNG dengan alpha) |
+
+Shutterstock dan Adobe Stock meminta durasi 5 sampai 60 detik.
 
 4K memakan waktu beberapa kali lebih lama dan butuh lebih banyak memori.
 

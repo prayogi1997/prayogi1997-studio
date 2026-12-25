@@ -77,12 +77,18 @@ test('custom durations stay within 1 to 300 seconds', async ({ page }) => {
   }
 })
 
-test('transparent videos are always WebM', async ({ page }) => {
+test('transparent videos are always MOV', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('radio', { name: 'Transparent' }).click()
-  await expect(page.getByRole('radio', { name: 'WebM' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'MOV' })).toBeChecked()
   await page.getByRole('radio', { name: 'MP4' }).click()
   await expect(page.getByRole('radio', { name: 'Solid' })).toBeChecked()
+})
+
+test('videos saved as WebM by an older version become MOV', async ({ page }) => {
+  await openWith(page, '<h1>Halo</h1>', { background: 'transparent', format: 'webm' as 'mov' })
+  await expect(page.getByRole('radio', { name: 'MOV' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Transparent' })).toBeChecked()
 })
 
 test('errors in the code are shown, and the code cannot reach the app', async ({ page }) => {

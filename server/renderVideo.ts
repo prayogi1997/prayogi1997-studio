@@ -81,20 +81,21 @@ function encoderArgs(settings: VideoSettings, outputPath: string) {
     ...(resolution === '4k' ? ['-x264-params', 'sliced-threads=1'] : []),
     ...['-movflags', '+faststart'],
   ]
-  const vp9 = [
-    ...['-c:v', 'libvpx-vp9', '-crf', '20', '-b:v', '0', '-row-mt', '1', '-cpu-used', '5'],
-    ...['-lag-in-frames', '10'],
-    ...(isTransparent ? ['-auto-alt-ref', '0'] : []),
+  // Both MOV codecs are on the lists of accepted files of Shutterstock and Adobe Stock.
+  // Shutterstock asks for PNG when there is an alpha channel.
+  const prores = ['-c:v', 'prores_ks', '-profile:v', 'hq', '-vendor', 'apl0']
+  const png = ['-c:v', 'png', '-pred', 'up', '-pix_fmt', 'rgba']
+  // Without these, players may show slightly different colors than the browser.
+  const toVideoColors = [
+    ...['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-filter_threads', '2'],
+    ...['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'],
+    ...['-pix_fmt', format === 'mp4' ? 'yuv420p' : 'yuv422p10le'],
   ]
   return [
     ...['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-threads', '1'],
     ...['-framerate', String(fps), '-i', 'pipe:0'],
-    // Without these, players may show slightly different colors than the browser.
-    ...['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-filter_threads', '2'],
-    ...['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'],
-    ...(format === 'mp4' ? h264 : vp9),
-    ...['-threads', '4', '-pix_fmt', isTransparent ? 'yuva420p' : 'yuv420p'],
-    outputPath,
+    ...(isTransparent ? png : [...toVideoColors, ...(format === 'mp4' ? h264 : prores)]),
+    ...['-threads', '4', outputPath],
   ]
 }
 

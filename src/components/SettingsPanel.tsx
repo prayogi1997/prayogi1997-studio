@@ -30,7 +30,7 @@ const BACKGROUNDS = [
 ] as const
 const FORMATS = [
   { value: 'mp4', label: 'MP4' },
-  { value: 'webm', label: 'WebM' },
+  { value: 'mov', label: 'MOV' },
 ] as const
 
 function Field({

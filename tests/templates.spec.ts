@@ -7,7 +7,7 @@ test('a template opens with a transparent background and can be undone', async (
   await page.getByRole('button', { name: 'Open Lower third' }).click()
   await expect(preview(page).locator('svg')).toContainText('Rani Prameswari')
   await expect(page.getByRole('radio', { name: 'Transparent' })).toBeChecked()
-  await expect(page.getByRole('radio', { name: 'WebM' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'MOV' })).toBeChecked()
   await expect(page.getByTestId('time')).toContainText('/ 00:06')
 
   await page.getByRole('button', { name: 'Undo', exact: true }).click()

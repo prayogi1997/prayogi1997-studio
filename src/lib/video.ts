@@ -7,7 +7,7 @@ export type AspectRatio = '16:9' | '9:16'
 export type Resolution = '1080p' | '4k'
 export type FrameRate = 30 | 60
 export type Background = 'solid' | 'transparent'
-export type VideoFormat = 'webm' | 'mp4'
+export type VideoFormat = 'mp4' | 'mov'
 
 export interface VideoSettings {
   duration: number
@@ -18,15 +18,17 @@ export interface VideoSettings {
   format: VideoFormat
 }
 
-/** MP4 has no transparency, so a transparent video is always WebM. */
+/** MP4 has no transparency, so a transparent video is always MOV. */
 export function applySettings(
   settings: VideoSettings,
   patch: Partial<VideoSettings>,
 ): VideoSettings {
   const next = { ...settings, ...patch }
+  // Settings saved before MOV replaced WebM.
+  if ((next.format as string) === 'webm') next.format = 'mov'
   if (next.background === 'transparent' && next.format === 'mp4') {
     if (patch.format === 'mp4') next.background = 'solid'
-    else next.format = 'webm'
+    else next.format = 'mov'
   }
   return next
 }

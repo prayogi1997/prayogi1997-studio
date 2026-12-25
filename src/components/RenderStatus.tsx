@@ -43,7 +43,7 @@ export function RenderStatus() {
       <div role="status" className={row}>
         <p className="font-semibold text-emerald-300">Your video is ready</p>
         <p className="text-muted tabular-nums">
-          {settings.format === 'mp4' ? 'MP4' : 'WebM'}, {width} × {height}, {settings.fps} FPS,{' '}
+          {settings.format.toUpperCase()}, {width} × {height}, {settings.fps} FPS,{' '}
           {settings.duration} sec, {formatSize(fileSize)}
         </p>
         {codeError && (

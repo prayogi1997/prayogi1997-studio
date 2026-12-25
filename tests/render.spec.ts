@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import ffmpegPath from 'ffmpeg-static'
 import type { VideoSettings } from '../src/lib/video.ts'
@@ -18,17 +19,19 @@ async function renderAndDownload(page: Page) {
     timeout: 50_000,
   })
   await expect(page.getByText('Your video is ready')).toBeVisible()
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download' }).click(),
-  ])
-  return download.path()
+  await expect(page.getByRole('button', { name: 'Download' })).toBeEnabled()
+  // Not by clicking Download: a download manager on this computer may take over the file.
+  const response = await page.request.get('/api/render/file')
+  const name = response.headers()['content-disposition'].match(/^attachment; filename="(.+)"$/)![1]
+  const file = test.info().outputPath(name)
+  writeFileSync(file, await response.body())
+  return file
 }
 
 /** Red, green, blue and alpha of one pixel. */
-function pixel(file: string, frame: number, x: number, y: number, decoder: string[] = []) {
+function pixel(file: string, frame: number, x: number, y: number) {
   const filter = `select=eq(n\\,${frame}),format=rgba,crop=2:2:${x}:${y}`
-  const args = ['-loglevel', 'error', ...decoder, '-i', file, '-vf', filter]
+  const args = ['-loglevel', 'error', '-i', file, '-vf', filter]
   const output = execFileSync(ffmpeg, [...args, '-frames:v', '1', '-f', 'rawvideo', '-'])
   return [...output.subarray(0, 4)]
 }
@@ -66,15 +69,21 @@ test('renders WebGL', async ({ page }) => {
   expectColor(pixel(file, 15, 900, 500), [128, 0, 255])
 })
 
-test('renders transparent WebM', async ({ page }) => {
+test('renders transparent MOV', async ({ page }) => {
   const file = await render(
     page,
     '<div style="width:200px;height:200px;background:red"></div>',
-    { background: 'transparent', format: 'webm' },
+    { background: 'transparent', format: 'mov' },
   )
-  const vp9 = ['-c:v', 'libvpx-vp9']
-  expect(pixel(file, 5, 900, 900, vp9)[3]).toBe(0)
-  expectColor(pixel(file, 5, 50, 50, vp9), [255, 0, 0, 255])
+  expect(describe(file)).toMatch(/png[\s\S]*rgba/)
+  expect(pixel(file, 5, 900, 900)[3]).toBe(0)
+  expectColor(pixel(file, 5, 50, 50), [255, 0, 0, 255])
+})
+
+test('renders ProRes MOV', async ({ page }) => {
+  const file = await render(page, '<style>html{background:rgb(0 177 64)}</style>', { format: 'mov' })
+  expect(describe(file)).toMatch(/prores \(HQ\)[\s\S]*yuv422p10le[\s\S]*1920x1080[\s\S]*30 fps/)
+  expectColor(pixel(file, 5, 900, 500), [0, 177, 64])
 })
 
 test('renders portrait 4K', async ({ page }) => {
@@ -110,8 +119,7 @@ test('a template renders with real transparency', async ({ page }) => {
   await duration.press('Enter')
   const file = await renderAndDownload(page)
   expect(file).toBeTruthy()
-  const vp9 = ['-c:v', 'libvpx-vp9']
   // Halfway: nothing in the corner, the dark button in the middle.
-  expect(pixel(file, 15, 40, 40, vp9)[3]).toBe(0)
-  expectColor(pixel(file, 15, 960, 455, vp9), [31, 42, 68, 255])
+  expect(pixel(file, 15, 40, 40)[3]).toBe(0)
+  expectColor(pixel(file, 15, 960, 455), [31, 42, 68, 255])
 })

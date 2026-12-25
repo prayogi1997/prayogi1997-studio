@@ -46,7 +46,7 @@ async function readRequest(req: IncomingMessage): Promise<RenderRequest> {
       ['1080p', '4k'].includes(s.resolution) &&
       [30, 60].includes(s.fps) &&
       ['solid', 'transparent'].includes(s.background) &&
-      ['webm', 'mp4'].includes(s.format) &&
+      ['mp4', 'mov'].includes(s.format) &&
       !(s.background === 'transparent' && s.format === 'mp4')
     if (isValid) return { html, settings: s }
   } catch {
@@ -126,7 +126,7 @@ export function createRenderHandler() {
 
     if (route === 'GET /file') {
       if (job?.status !== 'done') throw new RequestError(404, 'There is no finished video.')
-      res.setHeader('Content-Type', `video/${job.settings.format}`)
+      res.setHeader('Content-Type', job.settings.format === 'mov' ? 'video/quicktime' : 'video/mp4')
       res.setHeader('Content-Length', String(job.fileSize))
       res.setHeader('Content-Disposition', `attachment; filename="${job.fileName}"`)
       createReadStream(job.filePath)
