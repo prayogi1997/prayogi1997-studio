@@ -53,18 +53,21 @@ function findCorners(points: Point[]): Corner[] {
   const n = points.length
   const reach = Math.min(8, Math.floor(n / 6))
   if (reach < 3) return []
-  const angles = turningAngles(points, reach)
+  // A single pixel out of line must not look like a corner.
+  const angles = turningAngles(smooth(points, true), reach)
   const corners: Corner[] = []
   for (let i = 0; i < n; i++) {
-    if (angles[i] < 0.55) continue
+    if (angles[i] < 0.5) continue
     let isPeak = true
     for (let k = 1; k <= reach && isPeak; k++) {
       if (angles[(i + k) % n] > angles[i] || angles[(i - k + n) % n] >= angles[i]) isPeak = false
     }
     if (!isPeak) continue
     // A round shape turns just as much further away. A corner has straighter sides.
-    const sides = (angles[(i + reach) % n] + angles[(i - reach + n) % n]) / 2
-    if (sides > angles[i] * 0.62) continue
+    const sides = [angles[(i + reach) % n], angles[(i - reach + n) % n]]
+    if (sides[0] + sides[1] > angles[i] * 1.24) continue
+    // Where a line runs into a curve, only one side is straight.
+    if (angles[i] < 1 && Math.max(...sides) > angles[i] * 0.68) continue
 
     // Smoothing has rounded the tip. The sides still point to where it was.
     let point = points[i]
@@ -103,6 +106,13 @@ function smooth(points: Point[], closed: boolean) {
     }
     return [x / total, y / total]
   })
+}
+
+/** Short paths would shrink, so only longer ones are smoothed more than once. */
+function smoothWell(points: Point[], closed: boolean) {
+  const rounds = points.length > 80 ? 4 : points.length > 30 ? 2 : 1
+  for (let round = 0; round < rounds; round++) points = smooth(points, closed)
+  return points
 }
 
 const bezier = ([p0, p1, p2, p3]: Point[], t: number): Point => {
@@ -218,7 +228,7 @@ export function fitOutline(points: Point[], tolerance: number): Outline {
   const segments: Segment[] = []
 
   if (corners.length === 0) {
-    const round = smooth(smooth(points, true), true)
+    const round = smoothWell(points, true)
     const reach = Math.min(4, n >> 2)
     const direction = unit(sub(round[reach], round[(n - reach) % n]))
     const closed = [...round, round[0]]
@@ -237,13 +247,13 @@ export function fitOutline(points: Point[], tolerance: number): Outline {
       side.push(points[(corner.index + k) % n])
     }
     side.push(next.point)
-    side = smooth(smooth(side, false), false)
+    side = smoothWell(side, false)
     const last = side.length - 1
     if (isStraight(side, 0, last, tolerance * 1.4)) {
       segments.push([next.point])
       return
     }
-    const reach = Math.min(5, last)
+    const reach = Math.min(6, last)
     const startDirection = unit(sub(side[reach], side[0]))
     const endDirection = unit(sub(side[last - reach], side[last]))
     fitCubic(side, 0, last, startDirection, endDirection, tolerance, segments)

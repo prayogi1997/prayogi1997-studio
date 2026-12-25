@@ -169,3 +169,48 @@ test('the vector page fits a phone screen', async ({ page }) => {
   await expect(summary(page)).toContainText('shapes', { timeout: 20_000 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })
+
+test('a gradient becomes one smooth shape, or flat bands on request', async ({ page }) => {
+  await page.goto('/#/vector')
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 600
+    canvas.height = 400
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#0d111c'
+    ctx.fillRect(0, 0, 600, 400)
+    const gradient = ctx.createLinearGradient(100, 0, 500, 0)
+    gradient.addColorStop(0, '#00e5ff')
+    gradient.addColorStop(1, '#8030f0')
+    ctx.fillStyle = gradient
+    ctx.beginPath()
+    ctx.roundRect(100, 120, 400, 160, 60)
+    ctx.fill()
+    return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
+  })
+  await addPictures(page, [{ name: 'logo.jpg', base64 }])
+  await expect(summary(page)).toContainText('2 shapes, 1 color, 1 gradient', { timeout: 20_000 })
+  const svg = (await download(page, 'Download SVG')).content.toString()
+  const colors = await page.evaluate(async (svg) => {
+    const image = new Image()
+    image.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 600
+    canvas.height = 400
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0, 600, 400)
+    return [150, 300, 450].map((x) => [...ctx.getImageData(x, 200, 1, 1).data.slice(0, 3)])
+  }, svg)
+  const expected = [[16, 206, 253], [64, 138, 247], [112, 71, 242]]
+  colors.flat().forEach((value, i) => {
+    expect(Math.abs(value - expected.flat()[i])).toBeLessThanOrEqual(8)
+  })
+  // The EPS has no gradient commands, only steps that are clipped to the shape.
+  const eps = (await download(page, 'Download EPS')).content.toString()
+  expect(eps.match(/^clip newpath$/gm)).toHaveLength(1)
+  expect(eps.match(/ h f$/gm)!.length).toBeGreaterThan(60)
+
+  await page.getByRole('radio', { name: 'Flat colors' }).click()
+  await expect(summary(page)).not.toContainText('gradient', { timeout: 20_000 })
+})

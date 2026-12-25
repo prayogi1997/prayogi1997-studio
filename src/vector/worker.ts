@@ -12,6 +12,7 @@ export interface TraceRequest {
 export interface TraceResult extends VectorFile {
   shapes: number
   colors: number
+  gradients: number
 }
 
 export type TraceResponse =
@@ -50,7 +51,8 @@ self.onmessage = async ({ data: { id, file, options } }: MessageEvent<TraceReque
     const result = {
       ...exportVector(shapes, picture, options.artboard),
       shapes: shapes.length,
-      colors: new Set(shapes.map((shape) => shape.color)).size,
+      colors: new Set(shapes.map(({ paint }) => paint).filter((p) => typeof p === 'string')).size,
+      gradients: shapes.filter(({ paint }) => typeof paint !== 'string').length,
     }
     response = { id, result }
   } catch (error) {

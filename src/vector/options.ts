@@ -8,6 +8,8 @@ export interface VectorOptions {
   /** The most colors the result may have. Simple pictures end up with fewer. */
   colors: number
   detail: Detail
+  /** Draw smooth color changes as gradients instead of flat bands. */
+  gradients: boolean
   removeBackground: boolean
   /** Turn the picture into a silhouette of this color (#rrggbb). */
   singleColor: string | null
@@ -17,6 +19,7 @@ export interface VectorOptions {
 export const DEFAULT_OPTIONS: VectorOptions = {
   colors: 16,
   detail: 'medium',
+  gradients: true,
   removeBackground: false,
   singleColor: null,
   artboard: 'original',

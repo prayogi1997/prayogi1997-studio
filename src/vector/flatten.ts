@@ -1,20 +1,25 @@
 // Prepares a picture for tracing. Edges of a JPG or PNG are blurred over a few pixels, and a
 // tracer turns every blurred step into a sliver. This reduces the picture to a few flat colors
 // with hard edges first.
+import { colorAt, findGradients, type Gradient, removeNoise, type Rgb } from './gradient.ts'
 import type { VectorOptions } from './options.ts'
 
-type Rgb = [number, number, number]
+/** #rrggbb or a gradient. */
+export type Paint = string | Gradient
 
 export interface FlatPicture {
-  /** Same size as the input. Alpha is either 0 or 255. */
-  pixels: Uint8Array
+  /** For every pixel, its number in `paints` or TRANSPARENT. */
+  labels: Uint8Array
+  paints: Paint[]
+  /** The original pixels (RGBA), to find the exact position of blurred edges. */
+  original: Uint8ClampedArray
   width: number
   height: number
   /** Color along the edge of the picture, or null when that is transparent. */
   background: string | null
 }
 
-const NONE = 255 // label of a transparent pixel
+export const TRANSPARENT = 255
 const BITS = 5
 const BINS = 1 << (3 * BITS)
 /** Colors closer than this look the same. 0 to about 441 is the range. */
@@ -24,7 +29,8 @@ const binOf = (r: number, g: number, b: number) => ((r >> 3) << 10) | ((g >> 3) 
 const distance2 = (a: Rgb, b: Rgb) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
 const toHex = (color: Rgb) =>
   '#' + color.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')
-const fromHex = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb
+
+const fromHex = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb
 
 function nearest(palette: Rgb[], color: Rgb) {
   let best = 0
@@ -37,7 +43,14 @@ function nearest(palette: Rgb[], color: Rgb) {
 }
 
 /** The main colors of the picture, most common first. */
-function findPalette(rgba: Uint8ClampedArray, width: number, height: number, max: number) {
+function findPalette(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  max: number,
+  /** Pixels that already have a gradient. */
+  taken: Uint8Array,
+) {
   const counts = new Float64Array(BINS)
   const sums = new Float64Array(BINS * 3)
   let total = 0
@@ -56,13 +69,13 @@ function findPalette(rgba: Uint8ClampedArray, width: number, height: number, max
   for (let y = 2; y < height - 2; y++) {
     for (let x = 2; x < width - 2; x++) {
       const i = (y * width + x) * 4
-      if (rgba[i + 3] < 128) continue
+      if (rgba[i + 3] < 128 || taken[i / 4]) continue
       if (differs(i, i + 8) || differs(i, i - 8)) continue
       if (differs(i, i + width * 8) || differs(i, i - width * 8)) continue
       add(i)
     }
   }
-  if (total < width * height * 0.02) {
+  if (total < width * height * 0.02 && !taken.includes(1)) {
     // Almost nothing is flat, as in a photo. Use everything.
     for (let i = 0; i < rgba.length; i += 4) if (rgba[i + 3] >= 128) add(i)
   }
@@ -127,7 +140,7 @@ function labelPixels(rgba: Uint8ClampedArray, palette: Rgb[]) {
   }
   const labels = new Uint8Array(rgba.length / 4)
   for (let p = 0, i = 0; p < labels.length; p++, i += 4) {
-    labels[p] = rgba[i + 3] < 128 ? NONE : table[binOf(rgba[i], rgba[i + 1], rgba[i + 2])]
+    labels[p] = rgba[i + 3] < 128 ? TRANSPARENT : table[binOf(rgba[i], rgba[i + 1], rgba[i + 2])]
   }
   return labels
 }
@@ -139,7 +152,7 @@ function labelPixels(rgba: Uint8ClampedArray, palette: Rgb[]) {
 function sharpenEdges(
   rgba: Uint8ClampedArray,
   labels: Uint8Array,
-  palette: Rgb[],
+  colorOf: (label: number, x: number, y: number) => Rgb,
   width: number,
   height: number,
 ) {
@@ -166,12 +179,12 @@ function sharpenEdges(
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const p = y * width + x
-      if (solid[p] || labels[p] === NONE) continue
+      if (solid[p] || labels[p] === TRANSPARENT) continue
       around.length = 0
       for (let v = Math.max(0, y - radius); v <= Math.min(height - 1, y + radius); v++) {
         for (let u = Math.max(0, x - radius); u <= Math.min(width - 1, x + radius); u++) {
           const q = v * width + u
-          if (solid[q] && labels[q] !== NONE && !around.includes(labels[q])) around.push(labels[q])
+          if (solid[q] && labels[q] !== TRANSPARENT && !around.includes(labels[q])) around.push(labels[q])
         }
       }
       if (around.length < 2) continue
@@ -179,9 +192,9 @@ function sharpenEdges(
       let best = 45 ** 2 // how far a mixture may be from the straight line between two colors
       for (let i = 0; i < around.length; i++) {
         for (let j = i + 1; j < around.length; j++) {
-          const a = palette[around[i]]
-          const b = palette[around[j]]
-          const length2 = distance2(a, b)
+          const a = colorOf(around[i], x, y)
+          const b = colorOf(around[j], x, y)
+          const length2 = distance2(a, b) || 1
           let t = 0
           for (let c = 0; c < 3; c++) t += ((color[c] - a[c]) * (b[c] - a[c])) / length2
           t = Math.min(1, Math.max(0, t))
@@ -253,11 +266,11 @@ function edgeLabel(labels: Uint8Array, width: number, height: number) {
 }
 
 /** Makes the area that is connected to the edge transparent. The same color inside stays. */
-function clearBackground(labels: Uint8Array, background: number, width: number, height: number) {
+function clearBackground(labels: Uint8Array, background: Set<number>, width: number, height: number) {
   const queue: number[] = []
   const visit = (p: number) => {
-    if (labels[p] !== background) return
-    labels[p] = NONE
+    if (!background.has(labels[p])) return
+    labels[p] = TRANSPARENT
     queue.push(p)
   }
   for (let x = 0; x < width; x++) {
@@ -318,42 +331,75 @@ export function flatten(
   rgba: Uint8ClampedArray,
   width: number,
   height: number,
-  options: Pick<VectorOptions, 'colors' | 'removeBackground' | 'singleColor'>,
+  options: Pick<VectorOptions, 'colors' | 'gradients' | 'removeBackground' | 'singleColor'>,
 ): FlatPicture {
-  let palette: Rgb[]
+  let paints: Paint[]
   let labels: Uint8Array
+  let original = rgba
   if (options.singleColor) {
-    palette = [[255, 255, 255], fromHex(options.singleColor)]
+    paints = ['#ffffff', options.singleColor]
     labels = flattenToSilhouette(rgba, width, height)
   } else {
-    palette = findPalette(rgba, width, height, options.colors)
-    if (palette.length === 0) throw new Error('This picture is completely transparent.')
-    labels = sharpenEdges(rgba, labelPixels(rgba, palette), palette, width, height)
+    const smooth = removeNoise(rgba, width, height)
+    const clean = Uint8ClampedArray.from(smooth)
+    original = clean
+    const gradients: Gradient[] = []
+    const gradientOf = new Uint8Array(width * height) // counted from 1
+    const taken = new Uint8Array(width * height)
+    if (options.gradients) {
+      findGradients(smooth, rgba, width, height, (gradient, pixels) => {
+        gradients.push(gradient)
+        for (const p of pixels) {
+          gradientOf[p] = gradients.length
+          taken[p] = 1
+        }
+      })
+    }
+    const palette = findPalette(clean, width, height, options.colors, taken)
+    if (palette.length + gradients.length === 0) {
+      throw new Error('This picture is completely transparent.')
+    }
+    paints = [...palette.map(toHex), ...gradients]
+    labels = palette.length > 0 ? labelPixels(clean, palette) : new Uint8Array(width * height)
+    for (let p = 0; p < labels.length; p++) {
+      if (rgba[p * 4 + 3] < 128) labels[p] = TRANSPARENT
+      else if (gradientOf[p]) labels[p] = palette.length + gradientOf[p] - 1
+    }
+    const colorOf = (label: number, x: number, y: number) =>
+      palette[label] ?? colorAt(gradients[label - palette.length], x, y)
+    labels = sharpenEdges(rgba, labels, colorOf, width, height)
   }
 
   const radius = Math.min(4, Math.max(1, Math.round(Math.max(width, height) / 500)))
   for (let round = 0; round < 2; round++) labels = smoothOutlines(labels, width, height, radius)
 
   let background = edgeLabel(labels, width, height)
-  if (options.removeBackground && background !== NONE) {
-    clearBackground(labels, background, width, height)
-    background = NONE
+  if (options.removeBackground && background !== TRANSPARENT) {
+    // Blurred edges can hold a second, almost equal shade of the background.
+    const color = paints[background]
+    const similar = paints.flatMap((other, label) =>
+      typeof color === 'string' &&
+      typeof other === 'string' &&
+      distance2(fromHex(color), fromHex(other)) < 40 ** 2
+        ? [label]
+        : [],
+    )
+    clearBackground(labels, new Set([background, ...similar]), width, height)
+    background = TRANSPARENT
   }
 
-  const pixels = new Uint8Array(rgba.length)
-  const rounded = palette.map((color) => color.map(Math.round))
-  for (let p = 0; p < labels.length; p++) {
-    if (labels[p] === NONE) continue
-    const [r, g, b] = rounded[labels[p]]
-    pixels[p * 4] = r
-    pixels[p * 4 + 1] = g
-    pixels[p * 4 + 2] = b
-    pixels[p * 4 + 3] = 255
-  }
+  const paint = paints[background]
   return {
-    pixels,
+    labels,
+    paints,
+    original,
     width,
     height,
-    background: background === NONE ? null : toHex(palette[background]),
+    background:
+      background === TRANSPARENT
+        ? null
+        : typeof paint === 'string'
+          ? paint
+          : toHex(paint.stops[0].color),
   }
 }

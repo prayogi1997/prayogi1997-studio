@@ -40,7 +40,7 @@ const { getState, setState } = useVectorStore
 const svgUrl = (svg: string) => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
 const toOutline = (svg: string) =>
   svg
-    .replace(/ fill="#\w+"/g, '')
+    .replace(/ fill="[^"]*"/g, '')
     .replace('>', '><style>path{fill:none;stroke:#ff5a5f;vector-effect:non-scaling-stroke}</style>')
 
 function release({ traced, outline }: Picture) {

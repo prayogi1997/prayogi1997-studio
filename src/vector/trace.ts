@@ -1,11 +1,10 @@
 // Turns a flat picture into stacked shapes: large ones at the bottom, details on top.
 import { fitOutline, type Outline, type Point } from './fitCurve.ts'
-import type { FlatPicture } from './flatten.ts'
+import { type FlatPicture, type Paint, TRANSPARENT as CLEAR } from './flatten.ts'
 import type { Detail } from './options.ts'
 
 export interface Shape {
-  /** #rrggbb */
-  color: string
+  paint: Paint
   /** The outside, followed by holes where the picture is transparent. */
   outlines: Outline[]
 }
@@ -13,8 +12,8 @@ export interface Shape {
 /** `speck`: areas with fewer pixels disappear. `tolerance`: how far a curve may be off, in pixels. */
 const DETAILS: Record<Detail, { speck: number; tolerance: number }> = {
   low: { speck: 160, tolerance: 1.8 },
-  medium: { speck: 40, tolerance: 1.1 },
-  high: { speck: 10, tolerance: 0.7 },
+  medium: { speck: 40, tolerance: 0.9 },
+  high: { speck: 10, tolerance: 0.6 },
 }
 /** Every shape continues this many pixels under the shapes on top of it, so no gaps show. */
 const OVERLAP = 3
@@ -99,14 +98,21 @@ function removeSpecks(pixelColors: Int32Array, areas: Areas, width: number, spec
  * Walks around the outside of a group of pixels, clockwise, starting at its first pixel in
  * reading order. Gives the middle of every pixel side it passes.
  */
-function walkOutline(first: number, width: number, isInside: (x: number, y: number) => boolean) {
+function walkOutline(
+  first: number,
+  width: number,
+  isInside: (x: number, y: number) => boolean,
+  /** How far the real edge lies outside of this pixel side. (nx, ny) points outside. */
+  offsetOf: (x: number, y: number, nx: number, ny: number) => number,
+) {
   const startX = first % width
   const startY = (first - startX) / width
   const points: Point[] = []
   // Position on the pixel grid and direction. The group is always on the right-hand side.
   let [x, y, dx, dy] = [startX, startY, 1, 0]
   do {
-    points.push([x + dx / 2, y + dy / 2])
+    const offset = offsetOf(x + (dx - dy - 1) / 2, y + (dx + dy - 1) / 2, dy, -dx)
+    points.push([x + dx / 2 + dy * offset, y + dy / 2 - dx * offset])
     x += dx
     y += dy
     // The two pixels ahead, left and right of the walking direction.
@@ -116,6 +122,50 @@ function walkOutline(first: number, width: number, isInside: (x: number, y: numb
     else if (left) [dx, dy] = [dy, -dx]
   } while (x !== startX || y !== startY || dx !== 1 || dy !== 0)
   return points
+}
+
+/**
+ * A blurred edge is spread over a few pixels. How much of each color they hold tells where the
+ * edge really is, much more precisely than whole pixels can.
+ */
+function edgeFinder(original: Uint8ClampedArray, map: Int32Array, width: number, height: number) {
+  const reach = 4
+  const inside = [0, 0, 0, 0]
+  const change = [0, 0, 0, 0]
+  const read = (p: number, c: number) => {
+    const alpha = original[p * 4 + 3]
+    return c === 3 ? alpha : (original[p * 4 + c] * alpha) / 255
+  }
+  return (x: number, y: number, nx: number, ny: number) => {
+    const farX = [x - nx * (reach - 1), x + nx * reach]
+    const farY = [y - ny * (reach - 1), y + ny * reach]
+    if (Math.min(...farX, ...farY) < 0) return 0
+    if (Math.max(...farX) >= width || Math.max(...farY) >= height) return 0
+    const p = y * width + x
+    const step = ny * width + nx
+    const [area, other] = [map[p], map[p + step]]
+    for (let k = 1; k < reach; k++) {
+      // Thin parts have no clean color to compare with.
+      if (map[p - k * step] !== area || map[p + step + k * step] !== other) return 0
+    }
+    let size = 0
+    for (let c = 0; c < 4; c++) {
+      inside[c] = read(p - (reach - 1) * step, c)
+      change[c] = read(p + reach * step, c) - inside[c]
+      size += change[c] ** 2
+    }
+    if (size < 40 ** 2) return 0
+    let offset = 0
+    for (let k = 1 - reach; k <= reach; k++) {
+      let outsidePart = 0
+      for (let c = 0; c < 4; c++) {
+        outsidePart += ((read(p + k * step, c) - inside[c]) * change[c]) / size
+      }
+      outsidePart = Math.min(1, Math.max(0, outsidePart))
+      offset += k <= 0 ? -outsidePart : 1 - outsidePart
+    }
+    return Math.min(2, Math.max(-2, offset))
+  }
 }
 
 function enclosedSize(points: Point[]) {
@@ -138,14 +188,14 @@ function contains(outline: Point[], [x, y]: Point) {
   return inside
 }
 
-export function trace({ pixels, width, height }: FlatPicture, detail: Detail): Shape[] {
-  const { speck, tolerance } = DETAILS[detail]
-  const pixelColors = new Int32Array(width * height)
-  for (let p = 0, i = 0; p < pixelColors.length; p++, i += 4) {
-    pixelColors[p] = pixels[i + 3]
-      ? (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]
-      : TRANSPARENT
-  }
+export function trace(
+  { labels, paints, original, width, height }: FlatPicture,
+  detail: Detail,
+): Shape[] {
+  const { speck, tolerance: largest } = DETAILS[detail]
+  // The same deviation is more visible in a small picture, because it is enlarged more.
+  const tolerance = largest * Math.min(1, Math.max(0.45, Math.max(width, height) / 2048))
+  const pixelColors = Int32Array.from(labels, (label) => (label === CLEAR ? TRANSPARENT : label))
   let areas = findAreas(pixelColors, width, height)
   for (let round = 0; round < 4; round++) {
     if (!removeSpecks(pixelColors, areas, width, speck)) break
@@ -153,11 +203,13 @@ export function trace({ pixels, width, height }: FlatPicture, detail: Detail): S
   }
   const { map, colors, firsts } = areas
 
+  const findEdge = edgeFinder(original, map, width, height)
   const walks = firsts.map((first, area) =>
     walkOutline(
       first,
       width,
       (x, y) => x >= 0 && y >= 0 && x < width && y < height && map[y * width + x] === area,
+      findEdge,
     ),
   )
   const enclosed = walks.map(enclosedSize)
@@ -211,7 +263,10 @@ export function trace({ pixels, width, height }: FlatPicture, detail: Detail): S
       const p = y * width + x
       return map[p] === area || grown[p] === rank
     }
-    const outside = walkOutline(first, width, isInside)
+    const outside = walkOutline(first, width, isInside, (x, y, nx, ny) =>
+      // Where the shape continues under another one, nobody sees its edge.
+      map[y * width + x] === area ? findEdge(x, y, nx, ny) : 0,
+    )
     const outlines = [fitOutline(outside, tolerance)]
     for (const hole of holes) {
       const start: Point = [(firsts[hole] % width) + 0.5, Math.floor(firsts[hole] / width) + 0.51]
@@ -220,6 +275,6 @@ export function trace({ pixels, width, height }: FlatPicture, detail: Detail): S
         outlines.push(fitOutline(walks[hole].toReversed(), tolerance))
       }
     }
-    return { color: '#' + colors[area].toString(16).padStart(6, '0'), outlines }
+    return { paint: paints[colors[area]], outlines }
   })
 }

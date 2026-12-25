@@ -50,7 +50,7 @@ Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus. Tand
 ## Cara membuat vektor
 
 1. Buka **Image to Vector**, lalu pilih atau seret gambar ke halaman. Bisa banyak sekaligus.
-2. Geser garis merah untuk membandingkan vektor dengan gambar asli. **Outlines** menampilkan garis vektornya, dan **200%** atau **400%** memperbesar (seret untuk menggeser).
+2. Geser garis merah untuk membandingkan vektor dengan gambar asli. **Show outlines** menampilkan garis vektornya, dan **200%** atau **400%** memperbesar (seret untuk menggeser).
 3. Atur hasilnya di kanan. Perubahan langsung berlaku untuk semua gambar.
 4. Klik **EPS** atau **SVG** untuk satu gambar, atau **Download all (ZIP)** untuk semuanya.
 
@@ -58,11 +58,12 @@ Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus. Tand
 |---|---|
 | Color mode | Penuh warna, atau siluet satu warna |
 | Most colors to use | Batas jumlah warna. Lebih sedikit berarti bentuk lebih sederhana |
+| Gradients | Smooth membuat gradasi halus, Flat colors memecahnya menjadi warna rata |
 | Detail | High menyimpan bagian kecil, Low membuangnya |
 | Background | Remove hanya menghapus latar luar. Warna yang sama di dalam objek tetap ada |
 | Artboard | Bentuk halaman. Ukurannya selalu 16 megapiksel |
 
-Paling cocok untuk logo, ikon, dan ilustrasi berwarna rata. Foto dan gradasi menjadi pita-pita warna. Shutterstock hanya menerima EPS, sedangkan Adobe Stock menerima EPS dan SVG.
+Paling cocok untuk logo, ikon, dan ilustrasi berwarna rata. Gradasi lurus dikenali dan tetap halus. Gradasi melingkar dan foto menjadi pita-pita warna. Shutterstock hanya menerima EPS, sedangkan Adobe Stock menerima EPS dan SVG.
 
 Gambar hilang dari daftar kalau halaman dimuat ulang, jadi unduh dulu hasilnya.
 
@@ -137,6 +138,6 @@ npm run build     periksa tipe dan buat versi siap pakai
 
 - `contoh/` berisi kode template. Daftarnya ada di `src/lib/templates.ts`.
 - `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
-- `src/vector/` berisi Image to Vector: `flatten.ts` membersihkan warna, `trace.ts` dan `fitCurve.ts` membuat bentuk, `exportVector.ts` menulis SVG dan EPS.
+- `src/vector/` berisi Image to Vector: `flatten.ts` membersihkan warna, `gradient.ts` mengenali gradasi, `trace.ts` dan `fitCurve.ts` membuat bentuk, `exportVector.ts` menulis SVG dan EPS.
 - `server/standalone.ts` adalah server versi portable, tanpa Vite.
 - `server/renderVideo.ts` memotret setiap frame dengan Chrome dan menyusunnya dengan FFmpeg.

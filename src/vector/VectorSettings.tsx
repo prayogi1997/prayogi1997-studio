@@ -9,6 +9,10 @@ const DETAILS = [
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
 ] as const
+const GRADIENTS = [
+  { value: 'smooth', label: 'Smooth' },
+  { value: 'flat', label: 'Flat colors' },
+] as const
 const BACKGROUNDS = [
   { value: 'keep', label: 'Keep' },
   { value: 'remove', label: 'Remove' },
@@ -71,6 +75,16 @@ export function VectorSettings() {
             options={COLORS}
             value={options.colors}
             onChange={(colors) => updateOptions({ colors })}
+          />
+        </Field>
+      )}
+      {!singleColor && (
+        <Field label="Gradients">
+          <Segmented
+            label="Gradients"
+            options={GRADIENTS}
+            value={options.gradients ? 'smooth' : 'flat'}
+            onChange={(value) => updateOptions({ gradients: value === 'smooth' })}
           />
         </Field>
       )}

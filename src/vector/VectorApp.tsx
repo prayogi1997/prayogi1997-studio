@@ -41,7 +41,7 @@ function Viewer({ picture }: { picture: Picture }) {
           <h2 className="truncate text-base font-semibold">{name}</h2>
           <p data-testid="summary" className="text-sm text-muted tabular-nums">
             {result
-              ? `${count(result.shapes, 'shape')}, ${count(result.colors, 'color')}, ${result.width} × ${result.height}, EPS ${formatSize(result.eps.length)}`
+              ? `${count(result.shapes, 'shape')}, ${count(result.colors, 'color')}, ${result.gradients ? `${count(result.gradients, 'gradient')}, ` : ''} ${result.width} × ${result.height}, EPS ${formatSize(result.eps.length)}`
               : status === 'failed'
                 ? 'No result'
                 : 'Tracing…'}
@@ -66,7 +66,7 @@ function Viewer({ picture }: { picture: Picture }) {
             className={toolButton}
           >
             <Spline className="size-4" aria-hidden />
-            Outlines
+            Show outlines
           </button>
           {(['eps', 'svg'] as const).map((format) => (
             <button
