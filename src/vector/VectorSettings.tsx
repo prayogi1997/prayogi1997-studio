@@ -79,7 +79,14 @@ export function VectorSettings() {
         </Field>
       )}
       {!singleColor && (
-        <Field label="Gradients">
+        <Field
+          label="Gradients"
+          hint={
+            options.gradients
+              ? 'Soft color changes stay soft.'
+              : 'Soft color changes become visible steps. Choose Smooth to keep them soft.'
+          }
+        >
           <Segmented
             label="Gradients"
             options={GRADIENTS}
