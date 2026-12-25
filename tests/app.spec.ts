@@ -126,7 +126,7 @@ test('videos saved as WebM by an older version become MOV', async ({ page }) => 
 
 test('errors in the code are shown, and the code cannot reach the app', async ({ page }) => {
   await openWith(page, '<script>localStorage.x = 1</script>')
-  await expect(page.getByRole('alert')).toContainText('localStorage')
+  await expect(page.getByText('Error in your code')).toContainText('localStorage')
 })
 
 test('fits a phone screen', async ({ page }) => {

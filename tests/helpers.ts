@@ -26,6 +26,10 @@ export async function openWith(page: Page, code: string, settings: Partial<Video
     }
   }, JSON.stringify(saved))
   await page.goto('/#/motion')
+  // The app loads in parts, and starts to play when it is ready.
+  if (code.trim()) {
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+  }
 }
 
 export const preview = (page: Page) => page.frameLocator('iframe[title="Animation preview"]')
