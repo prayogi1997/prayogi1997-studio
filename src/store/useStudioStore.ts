@@ -1,16 +1,13 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { SourceCode } from '../lib/previewDocument'
+import { escapeClosingTags, isDrawScript } from '../lib/previewDocument'
 import type { VideoSettings } from '../lib/video'
 
-export type SourceTab = keyof SourceCode
-
 interface StudioState {
-  activeTab: SourceTab
-  source: SourceCode
+  /** An HTML page, or a bare draw(svg, ...) script. */
+  code: string
   settings: VideoSettings
-  setActiveTab: (tab: SourceTab) => void
-  setSource: (tab: SourceTab, code: string) => void
+  setCode: (code: string) => void
   updateSettings: (patch: Partial<VideoSettings>) => void
 }
 
@@ -30,11 +27,31 @@ const safeStorage = {
   removeItem: (name: string) => localStorage.removeItem(name),
 }
 
+/** Version 1 kept HTML, CSS and JavaScript in separate tabs. */
+interface SavedV1 {
+  source: Record<'html' | 'css' | 'js', string>
+  settings: VideoSettings
+}
+
+function mergeSources({ html, css, js }: SavedV1['source']) {
+  const filled = [html, css, js].filter((code) => code.trim())
+  if (filled.length === 0) return ''
+  if (filled.length === 1 && (filled[0] === html || isDrawScript(filled[0]))) return filled[0]
+
+  const script = (code: string) => `<script>\n${escapeClosingTags(code)}\n</script>`
+  return [
+    css.trim() && `<style>\n${escapeClosingTags(css)}\n</style>`,
+    isDrawScript(html) ? script(html) : html,
+    js.trim() && script(js),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
+
 export const useStudioStore = create<StudioState>()(
   persist(
     (set) => ({
-      activeTab: 'html',
-      source: { html: '', css: '', js: '' },
+      code: '',
       settings: {
         duration: 10,
         aspectRatio: '16:9',
@@ -43,17 +60,20 @@ export const useStudioStore = create<StudioState>()(
         background: 'solid',
         format: 'mp4',
       },
-      setActiveTab: (activeTab) => set({ activeTab }),
-      setSource: (tab, code) =>
-        set((state) => ({ source: { ...state.source, [tab]: code } })),
+      setCode: (code) => set({ code }),
       updateSettings: (patch) =>
         set((state) => ({ settings: { ...state.settings, ...patch } })),
     }),
     {
       name: 'html-to-video-motion',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => safeStorage),
-      partialize: ({ activeTab, source, settings }) => ({ activeTab, source, settings }),
+      partialize: ({ code, settings }) => ({ code, settings }),
+      migrate: (saved, version) => {
+        if (version >= 2) return saved as StudioState
+        const { source, settings } = saved as SavedV1
+        return { code: mergeSources(source), settings } as StudioState
+      },
     },
   ),
 )

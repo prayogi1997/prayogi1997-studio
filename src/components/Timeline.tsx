@@ -56,7 +56,7 @@ const Ruler = memo(function Ruler({ duration }: { duration: number }) {
 
 export function Timeline() {
   const { duration, fps } = useStudioStore((s) => s.settings)
-  const isEmpty = useStudioStore((s) => !Object.values(s.source).some((code) => code.trim()))
+  const isEmpty = useStudioStore((s) => !s.code.trim())
   const { time, isPlaying, loop, seek, setPlaying, toggleLoop } = usePlaybackStore()
   usePlaybackClock(duration, !isEmpty)
 

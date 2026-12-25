@@ -30,26 +30,26 @@ function SafeZone() {
 
 export function PreviewPanel() {
   const { aspectRatio, resolution, fps, duration, background } = useStudioStore((s) => s.settings)
-  const source = useStudioStore((s) => s.source)
+  const code = useStudioStore((s) => s.code)
   const { width, height } = getDimensions(resolution, aspectRatio)
   // The page is always laid out at 1080p, so 4K gets sharper instead of smaller.
   const page = getDimensions('1080p', aspectRatio)
   const [safeZone, setSafeZone] = useState(false)
 
   // Each run loads the page again.
-  const [preview, setPreview] = useState(() => ({ html: buildPreviewDocument(source), run: 0 }))
+  const [preview, setPreview] = useState(() => ({ html: buildPreviewDocument(code), run: 0 }))
   const [error, setError] = useState<{ run: number; message: string } | null>(null)
   const { html, run } = preview
-  const isEmpty = !Object.values(source).some((code) => code.trim())
+  const isEmpty = !code.trim()
   const errorMessage = !isEmpty && error?.run === run ? error.message : undefined
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      const next = buildPreviewDocument(source)
+      const next = buildPreviewDocument(code)
       setPreview((prev) => (prev.html === next ? prev : { html: next, run: prev.run + 1 }))
     }, TYPING_PAUSE_MS)
     return () => clearTimeout(timer)
-  }, [source])
+  }, [code])
 
   // Start playing when there is something to play, and rewind when there is not.
   useEffect(() => {

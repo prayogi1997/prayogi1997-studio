@@ -5,8 +5,8 @@ interface SegmentedProps<T extends string | number> {
   options: readonly { value: T; label: string; icon?: ReactNode }[]
   value: T
   onChange: (value: T) => void
-  /** `tabs` sits above an editor, `cards` stacks a large icon over the label. */
-  variant?: 'choice' | 'tabs' | 'cards'
+  /** `cards` stacks a large icon over the label. */
+  variant?: 'choice' | 'cards'
 }
 
 const boxed =
@@ -15,11 +15,6 @@ const boxed =
 const styles = {
   choice: { group: 'flex gap-2', option: `${boxed} px-2 py-1.5` },
   cards: { group: 'flex flex-1 gap-2', option: `${boxed} flex-col px-2 py-3` },
-  tabs: {
-    group: 'flex',
-    option:
-      'border-b-2 border-transparent px-3 py-3 text-[15px] text-muted hover:text-ink has-checked:border-cyan has-checked:font-semibold has-checked:text-ink',
-  },
 }
 
 /** Single-choice control built on native radios, so arrow keys work. */
