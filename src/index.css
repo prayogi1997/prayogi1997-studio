@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/familjen-grotesk';
+
+@theme {
+  --font-sans: 'Familjen Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', Consolas, ui-monospace, monospace;
+
+  --color-desk: #0b101c;
+  --color-panel: #131b2b;
+  --color-inset: #0a0e18;
+  --color-raised: #22304a;
+  --color-line: #2a3852;
+  --color-ink: #eef3fb;
+  --color-muted: #9fb0c8;
+  --color-cyan: #3ad0e6;
+  --color-violet: #a18bff;
+  --color-playhead: #ff5a5f;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-desk);
+    color: var(--color-ink);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+  }
+}
