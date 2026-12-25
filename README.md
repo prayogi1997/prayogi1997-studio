@@ -13,6 +13,16 @@ Ubah animasi HTML atau kode `draw(...)` menjadi video MP4 atau WebM. Semua prose
 
 Klik dua kali **Mulai Aplikasi.bat**. Browser akan terbuka sendiri di `http://localhost:5173`. Biarkan jendela hitamnya terbuka selama aplikasi dipakai, dan tutup kalau sudah selesai.
 
+## Membagikan ke orang lain
+
+Penerima tidak perlu memasang Node.js. Jalankan perintah ini:
+
+```
+npm run portable
+```
+
+Hasilnya satu file ZIP di folder `release`. Penerima mengekstraknya, lalu klik dua kali **Mulai Aplikasi**. Yang dibutuhkan hanya Windows 10 atau 11 (64-bit) dan Chrome atau Edge, tanpa internet.
+
 ## Cara membuat video
 
 1. Klik **Paste** untuk menempel kode. Animasinya langsung tampil di sebelah kiri.
@@ -62,10 +72,12 @@ Yang belum didukung: suara, serta video dan GIF di dalam HTML.
 ## Untuk pengembang
 
 ```
-npm run dev     jalankan dengan pembaruan langsung
-npm test        jalankan semua tes di Chrome
-npm run build   periksa tipe dan buat versi siap pakai
+npm run dev       jalankan dengan pembaruan langsung
+npm test          jalankan semua tes di Chrome
+npm run portable  buat ZIP untuk dibagikan
+npm run build     periksa tipe dan buat versi siap pakai
 ```
 
 - `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
+- `server/standalone.ts` adalah server versi portable, tanpa Vite.
 - `server/renderVideo.ts` memotret setiap frame dengan Chrome dan menyusunnya dengan FFmpeg.

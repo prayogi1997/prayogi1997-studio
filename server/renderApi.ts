@@ -4,7 +4,7 @@ import { mkdtemp, rm, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import type { Connect, Plugin } from 'vite'
+import type { Plugin } from 'vite'
 import type { RenderJob, RenderRequest } from '../src/lib/renderJob.ts'
 import { getDimensions, MAX_DURATION, MIN_DURATION } from '../src/lib/video.ts'
 import { renderVideo } from './renderVideo.ts'
@@ -55,7 +55,7 @@ async function readRequest(req: IncomingMessage): Promise<RenderRequest> {
   throw new RequestError(400, 'The render settings are not valid.')
 }
 
-function createRenderHandler() {
+export function createRenderHandler() {
   // One render at a time. The finished video is kept until the next one starts.
   let job: ServerJob | undefined
 
@@ -153,7 +153,7 @@ function createRenderHandler() {
     res.end(JSON.stringify(describeJob()))
   }
 
-  const middleware: Connect.NextHandleFunction = (req, res) => {
+  const middleware = (req: IncomingMessage, res: ServerResponse) => {
     handle(req, res).catch((error) => {
       res.statusCode = error instanceof RequestError ? error.status : 500
       res.setHeader('Content-Type', 'application/json')

@@ -1,0 +1,22 @@
+PRAYOGI1997 HTML TO VIDEO MOTION
+
+CARA MEMBUKA
+1. Klik kanan file ZIP, pilih "Extract All". Jangan dibuka langsung dari dalam ZIP.
+2. Klik dua kali "Mulai Aplikasi". Browser akan terbuka sendiri.
+3. Biarkan jendela hitamnya terbuka selama aplikasi dipakai. Tutup kalau sudah selesai.
+
+Kalau Windows menampilkan peringatan, klik "More info" lalu "Run anyway".
+Lakukan itu hanya kalau Anda mendapat file ini dari orang yang Anda percaya.
+
+YANG DIBUTUHKAN
+- Windows 10 atau 11 (64-bit)
+- Google Chrome atau Microsoft Edge (Edge biasanya sudah ada di Windows)
+Tidak perlu memasang program lain.
+
+CARA MEMBUAT VIDEO
+1. Klik "Paste" untuk menempel kode HTML atau fungsi draw().
+2. Atur durasi, rasio, resolusi, dan format di "Video output".
+3. Klik "Render video", tunggu sampai selesai, lalu klik "Download".
+
+Hanya video terakhir yang disimpan. Unduh dulu sebelum merender lagi atau menutup aplikasi.
+Kalau memori komputer tidak cukup, tutup program lain atau pilih 1080p.
