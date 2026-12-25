@@ -1,6 +1,10 @@
 import { ClipboardPaste, CodeXml, Trash2, Undo2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useSaveFailed, useStudioStore } from '../store/useStudioStore'
+import type { CodeEditorHandle } from './CodeEditor'
+
+// The editor is large, so the rest of the app shows up first.
+const CodeEditor = lazy(() => import('./CodeEditor'))
 
 const actionButton =
   'inline-flex h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium transition-colors enabled:hover:bg-raised disabled:opacity-50'
@@ -10,25 +14,18 @@ export function SourcePanel() {
   const setCode = useStudioStore((s) => s.setCode)
   const saveFailed = useSaveFailed()
 
-  const gutterRef = useRef<HTMLDivElement>(null)
-  const editorRef = useRef<HTMLTextAreaElement>(null)
+  const editorRef = useRef<CodeEditorHandle>(null)
   const [cleared, setCleared] = useState('')
   const [pasteError, setPasteError] = useState(false)
 
-  const lineCount = code.split('\n').length
-
   async function handlePaste() {
-    const editor = editorRef.current
-    if (!editor) return
     try {
       const text = await navigator.clipboard.readText()
-      editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, 'end')
-      setCode(editor.value)
+      editorRef.current?.insert(text)
       setPasteError(false)
     } catch {
       setPasteError(true)
     }
-    editor.focus()
   }
 
   function handleClear() {
@@ -82,34 +79,16 @@ export function SourcePanel() {
         </p>
       )}
 
-      {/* Plain textarea until Monaco Editor replaces it. */}
-      <div className="group flex min-h-0 flex-1 bg-inset font-mono text-[13px] leading-5">
-        <div
-          ref={gutterRef}
-          className="shrink-0 overflow-hidden pt-4 pl-4 text-right text-muted/70 transition-colors select-none group-focus-within:text-ink"
-          aria-hidden
-        >
-          {/* Bottom padding keeps numbers aligned when the editor shows a horizontal scrollbar. */}
-          <div className="min-w-5 pb-10 whitespace-pre">
-            {Array.from({ length: lineCount }, (_, i) => i + 1).join('\n')}
-          </div>
-        </div>
-        {/* No focus ring: the caret and the brighter line numbers show focus. */}
-        <textarea
-          ref={editorRef}
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          onScroll={(event) => {
-            if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop
-          }}
-          aria-labelledby="source-code"
-          placeholder="Paste an HTML page or a draw() script here"
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          wrap="off"
-          className="min-w-0 flex-1 resize-none p-4 text-ink caret-cyan outline-none placeholder:text-muted"
-        />
+      <div className="min-h-0 flex-1 bg-inset">
+        <Suspense fallback={<p className="p-4 text-sm text-muted">Loading the editor…</p>}>
+          <CodeEditor
+            ref={editorRef}
+            value={code}
+            onChange={setCode}
+            label="Code"
+            placeholder="Paste an HTML page or a draw() script here"
+          />
+        </Suspense>
       </div>
     </section>
   )

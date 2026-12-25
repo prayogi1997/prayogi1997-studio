@@ -1,0 +1,71 @@
+# Prayogi1997 Html to Video Motion
+
+Ubah animasi HTML atau kode `draw(...)` menjadi video MP4 atau WebM. Semua proses berjalan di komputer Anda sendiri.
+
+## Yang dibutuhkan
+
+- Windows 10 atau 11
+- [Node.js](https://nodejs.org) versi 22.12 atau lebih baru
+- Google Chrome atau Microsoft Edge
+- Internet, hanya saat pertama kali dibuka
+
+## Cara membuka
+
+Klik dua kali **Mulai Aplikasi.bat**. Browser akan terbuka sendiri di `http://localhost:5173`. Biarkan jendela hitamnya terbuka selama aplikasi dipakai, dan tutup kalau sudah selesai.
+
+## Cara membuat video
+
+1. Klik **Paste** untuk menempel kode. Animasinya langsung tampil di sebelah kiri.
+2. Atur durasi, rasio, resolusi, dan format di **Video output**.
+3. Periksa animasi dengan tombol play atau geser garis merah di timeline.
+4. Klik **Render video** dan tunggu sampai muncul "Your video is ready".
+5. Klik **Download**.
+
+Hanya video terakhir yang disimpan. Unduh dulu sebelum merender lagi atau menutup aplikasi.
+
+## Kode yang bisa dipakai
+
+**Halaman HTML**, dengan CSS di dalam `<style>` dan JavaScript di dalam `<script>`. Buat desainnya untuk ukuran 1920 × 1080, atau 1080 × 1920 untuk 9:16. Ukuran ini juga berlaku untuk 4K.
+
+**Fungsi `draw`**, yang menggambar satu frame setiap kali dipanggil:
+
+```js
+function draw(svg, width, height, frame, progress) {
+  // progress berjalan dari 0 sampai hampir 1
+  svg.innerHTML = `<circle cx="${progress * width}" cy="${height / 2}" r="80" fill="tomato" />`
+}
+```
+
+Kalau kodenya punya durasi sendiri, misalnya `DURATION = 10`, pilih durasi yang sama di aplikasi.
+
+## Memilih format
+
+| Kebutuhan | Pilihan |
+|---|---|
+| Media sosial dan video biasa | MP4, 1080p |
+| Greenscreen | MP4, dengan latar hijau di dalam kode |
+| Latar transparan | Transparent, otomatis menjadi WebM |
+
+4K memakan waktu beberapa kali lebih lama dan butuh lebih banyak memori.
+
+## Kalau ada masalah
+
+| Masalah | Solusi |
+|---|---|
+| "This computer ran out of memory" | Tutup program lain, atau pilih 1080p |
+| "Your code stopped responding" | Ada perulangan tanpa akhir di kode |
+| "The render service is not running" | Buka lagi **Mulai Aplikasi.bat** |
+| `npm` diblokir di PowerShell | Pakai **Mulai Aplikasi.bat**, atau ketik `npm.cmd` |
+
+Yang belum didukung: suara, serta video dan GIF di dalam HTML.
+
+## Untuk pengembang
+
+```
+npm run dev     jalankan dengan pembaruan langsung
+npm test        jalankan semua tes di Chrome
+npm run build   periksa tipe dan buat versi siap pakai
+```
+
+- `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
+- `server/renderVideo.ts` memotret setiap frame dengan Chrome dan menyusunnya dengan FFmpeg.

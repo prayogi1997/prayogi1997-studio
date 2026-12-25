@@ -5,9 +5,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Connect, Plugin } from 'vite'
-import type { RenderJob, RenderRequest } from '../src/lib/renderJob'
-import { getDimensions, MAX_DURATION, MIN_DURATION } from '../src/lib/video'
-import { renderVideo } from './renderVideo'
+import type { RenderJob, RenderRequest } from '../src/lib/renderJob.ts'
+import { getDimensions, MAX_DURATION, MIN_DURATION } from '../src/lib/video.ts'
+import { renderVideo } from './renderVideo.ts'
 
 const MAX_BODY_BYTES = 100 * 1024 * 1024
 

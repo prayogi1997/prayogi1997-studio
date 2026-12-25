@@ -1,4 +1,4 @@
-import { Download, Settings, Zap } from 'lucide-react'
+import { Download, Zap } from 'lucide-react'
 import { isRendering, startRender, useRenderStore } from '../store/useRenderStore'
 import { useStudioStore } from '../store/useStudioStore'
 
@@ -27,20 +27,7 @@ export function Header() {
         <PegMark />
         <h1 className="text-lg leading-tight font-bold">Prayogi1997 Html to Video Motion</h1>
       </div>
-      <p className="rounded-full border border-violet/40 bg-violet/10 px-2.5 py-0.5 text-[13px] whitespace-nowrap text-violet">
-        In development
-      </p>
-
-      <div className="flex items-center gap-2 md:ml-auto">
-        <button
-          type="button"
-          disabled
-          aria-label="Settings"
-          title="Settings are not available yet"
-          className="grid size-10 place-items-center rounded-lg text-muted disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Settings className="size-[18px]" aria-hidden />
-        </button>
+      <div className="flex items-center gap-2 sm:ml-auto">
         <button
           type="button"
           disabled={!hasVideo}

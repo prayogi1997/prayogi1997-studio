@@ -212,8 +212,15 @@
     addEventListener('load', () => document.fonts.ready.then(resolve))
     nativeSetTimeout(resolve, 5000) // do not wait forever for a slow file
   })
-  loaded.then(() => {
+  /** CSS animations only exist once the browser has laid out the page. */
+  const painted = () =>
+    new Promise((resolve) => {
+      nativeRAF(() => nativeRAF(resolve))
+      nativeSetTimeout(resolve, 1000) // hidden pages do not paint
+    })
+  loaded.then(painted).then(() => {
     findDraw()
+    syncAnimations() // everything on the page by now starts at zero
     ready = true
     send('ready')
   })

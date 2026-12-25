@@ -36,7 +36,7 @@ export function usePlaybackClock(duration: number, enabled: boolean) {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.code !== 'Space' || event.repeat) return
       const target = event.target as HTMLElement
-      if (target.closest('button, textarea, input:not([type="range"])')) return
+      if (target.closest('button, .monaco-editor, input:not([type="range"])')) return
       event.preventDefault()
       togglePlay(duration)
     }

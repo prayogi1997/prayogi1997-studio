@@ -1,13 +1,15 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import ffmpegPath from 'ffmpeg-static'
 import { type Browser, type BrowserServer, chromium, type Page } from 'playwright-core'
-import type { RenderRequest } from '../src/lib/renderJob'
-import { getDimensions, type VideoSettings } from '../src/lib/video'
+import type { RenderRequest } from '../src/lib/renderJob.ts'
+import { getDimensions, type VideoSettings } from '../src/lib/video.ts'
 
 // Never leaves this computer: the request is answered by page.route() below.
 const PAGE_URL = 'http://render.localhost/'
 const FRAME_TIMEOUT_MS = 60_000
-const PAGES = 2
+const CAPTURE_ATTEMPTS = 4
+const OUT_OF_MEMORY =
+  'This computer ran out of memory. Close other programs and try again, or choose 1080p.'
 
 interface RenderOptions extends RenderRequest {
   outputPath: string
@@ -69,21 +71,29 @@ async function launchBrowser() {
   throw new Error('Google Chrome or Microsoft Edge is needed to render, but neither could start.')
 }
 
-function encoderArgs({ format, fps, background }: VideoSettings, outputPath: string) {
+// FFmpeg's defaults buffer dozens of frames, which takes 3 GB at 4K. These limits
+// keep it near 1 GB, and are faster because the computer does not start swapping.
+function encoderArgs(settings: VideoSettings, outputPath: string) {
+  const { format, fps, background, resolution } = settings
   const isTransparent = background === 'transparent'
-  const codec =
-    format === 'mp4'
-      ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-movflags', '+faststart']
-      : ['-c:v', 'libvpx-vp9', '-crf', '20', '-b:v', '0', '-row-mt', '1', '-cpu-used', '4']
+  const h264 = [
+    ...['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-rc-lookahead', '10'],
+    ...(resolution === '4k' ? ['-x264-params', 'sliced-threads=1'] : []),
+    ...['-movflags', '+faststart'],
+  ]
+  const vp9 = [
+    ...['-c:v', 'libvpx-vp9', '-crf', '20', '-b:v', '0', '-row-mt', '1', '-cpu-used', '5'],
+    ...['-lag-in-frames', '10'],
+    ...(isTransparent ? ['-auto-alt-ref', '0'] : []),
+  ]
   return [
-    ...['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png'],
+    ...['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-threads', '1'],
     ...['-framerate', String(fps), '-i', 'pipe:0'],
     // Without these, players may show slightly different colors than the browser.
-    ...['-vf', 'scale=out_color_matrix=bt709:out_range=tv'],
+    ...['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-filter_threads', '2'],
     ...['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'],
-    ...codec,
-    ...['-pix_fmt', isTransparent ? 'yuva420p' : 'yuv420p'],
-    ...(isTransparent ? ['-auto-alt-ref', '0'] : []),
+    ...(format === 'mp4' ? h264 : vp9),
+    ...['-threads', '4', '-pix_fmt', isTransparent ? 'yuva420p' : 'yuv420p'],
     outputPath,
   ]
 }
@@ -102,7 +112,13 @@ function startEncoder(settings: VideoSettings, outputPath: string) {
     process.on('close', (exitCode) =>
       exitCode === 0
         ? resolve()
-        : reject(new Error(`FFmpeg could not write the video. ${log.trim()}`)),
+        : reject(
+            new Error(
+              /malloc|cannot allocate/i.test(log)
+                ? OUT_OF_MEMORY
+                : `FFmpeg could not write the video. ${log.trim()}`,
+            ),
+          ),
     )
   })
   finished.catch(() => {}) // may fail before anyone waits for it
@@ -144,13 +160,23 @@ async function openPage(browser: Browser, { html, settings }: RenderRequest, epo
       ([frame, fps, total]) => window.__renderFrame(frame, fps, total),
       [frame, settings.fps, total] as const,
     )
-    const { data } = await devtools.send('Page.captureScreenshot', {
-      format: 'png',
-      optimizeForSpeed: true,
-      // Screenshots ignore deviceScaleFactor unless the clip asks for it too.
-      clip: { x: 0, y: 0, ...viewport, scale },
-    })
-    return Buffer.from(data, 'base64')
+    // Chrome sometimes refuses a screenshot while memory is short. The frame stays
+    // on screen, so asking again after a moment gives the same picture.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const { data } = await devtools.send('Page.captureScreenshot', {
+          format: 'png',
+          optimizeForSpeed: true,
+          // Screenshots ignore deviceScaleFactor unless the clip asks for it too.
+          clip: { x: 0, y: 0, ...viewport, scale },
+        })
+        return Buffer.from(data, 'base64')
+      } catch (error) {
+        if (!String(error).includes('Unable to capture')) throw error
+        if (attempt === CAPTURE_ATTEMPTS) throw new Error(OUT_OF_MEMORY)
+        await new Promise((resolve) => setTimeout(resolve, attempt * 500))
+      }
+    }
   }
   return { page, capture }
 }
@@ -174,11 +200,15 @@ export async function renderVideo(options: RenderOptions) {
     signal.throwIfAborted()
     const browser = await chromium.connect(server.wsEndpoint())
     const epoch = Date.now()
+    // A second page speeds up 1080p. At 4K it only costs memory.
+    const pageCount = settings.resolution === '4k' ? 1 : 2
     const pages = await Promise.all(
-      Array.from({ length: Math.min(PAGES, total) }, () => openPage(browser, options, epoch)),
+      Array.from({ length: Math.min(pageCount, total) }, () =>
+        openPage(browser, options, epoch),
+      ),
     )
-    const { write, finished, process } = startEncoder(settings, outputPath)
-    encoder = { process }
+    const { write, finished, process: ffmpeg } = startEncoder(settings, outputPath)
+    encoder = { process: ffmpeg }
 
     // Pages take turns: page 1 draws frames 0, 2, 4... and page 2 draws 1, 3, 5...
     // Each waits for the frame before its own, so the video stays in order.
@@ -201,7 +231,7 @@ export async function renderVideo(options: RenderOptions) {
     markWritten = []
     const codeError = await readErrors(pages[0].page)
     if (codeError) onCodeError(codeError)
-    process.stdin.end()
+    ffmpeg.stdin.end()
     await finished
   }
 
