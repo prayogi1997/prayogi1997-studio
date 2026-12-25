@@ -1,10 +1,11 @@
-import { Film, Trash2, X } from 'lucide-react'
+import { Film, Trash2, X, Zap } from 'lucide-react'
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { addImage, deleteProject, listProjects, putProject, type SavedProject } from '../lib/savedDb'
 import { TEMPLATES } from '../lib/templates'
 import { createThumbnail } from '../lib/thumbnail'
-import type { VideoSettings } from '../lib/video'
+import { applySettings, DEFAULT_SETTINGS, type VideoSettings } from '../lib/video'
 import { usePlaybackStore } from '../store/usePlaybackStore'
+import { queueRender } from '../store/useRenderStore'
 import { useStudioStore } from '../store/useStudioStore'
 
 const STORAGE_ERROR = 'The browser could not open or change your saved videos. Check that the disk has free space.'
@@ -56,6 +57,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
   const openProject = useStudioStore((s) => s.openProject)
   const [projects, setProjects] = useState<SavedProject[]>([])
   const [deleted, setDeleted] = useState<SavedProject | null>(null)
+  const [selected, setSelected] = useState<string[]>([])
   const [name, setName] = useState('')
   const [failed, setFailed] = useState(false)
 
@@ -92,7 +94,18 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
   }
 
   async function handleDelete(project: SavedProject) {
-    if (await sync(deleteProject(project.id))) setDeleted(project)
+    if (!(await sync(deleteProject(project.id)))) return
+    setDeleted(project)
+    setSelected((ids) => ids.filter((id) => id !== project.id))
+  }
+
+  /** Every video keeps the settings it was saved with. */
+  async function renderSelected() {
+    dialogRef.current?.close()
+    for (const project of projects.filter((p) => selected.includes(p.id))) {
+      const settings = applySettings(DEFAULT_SETTINGS, project.settings)
+      if (!(await queueRender({ code: project.code, settings, name: project.name }))) return
+    }
   }
 
   function open(nextCode: string, patch: Partial<VideoSettings>) {
@@ -191,6 +204,30 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
               </button>
             </p>
           )}
+          {projects.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-cyan"
+                  checked={selected.length === projects.length}
+                  onChange={(event) =>
+                    setSelected(event.target.checked ? projects.map((p) => p.id) : [])
+                  }
+                />
+                Select all
+              </label>
+              <button
+                type="button"
+                disabled={selected.length === 0}
+                onClick={() => void renderSelected()}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-linear-to-r from-[#2f62f0] to-[#8b3df5] px-4 font-semibold text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Zap className="size-4 fill-current" aria-hidden />
+                {selected.length === 0 ? 'Render selected' : `Render selected (${selected.length})`}
+              </button>
+            </div>
+          )}
           {projects.length === 0 ? (
             <p className="text-sm text-muted">
               Nothing saved yet. Give the code in the editor a name and save it to open it again
@@ -204,8 +241,23 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                   name={project.name}
                   detail={`${project.settings.duration} seconds, ${project.settings.aspectRatio}`}
                   image={project.image}
-                  onOpen={() => open(project.code, project.settings)}
+                  onOpen={() => open(project.code, { ...DEFAULT_SETTINGS, ...project.settings })}
                 >
+                  <label className="absolute top-2 left-2 grid size-9 cursor-pointer place-items-center rounded-lg bg-desk/80">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${project.name}`}
+                      className="size-4 cursor-pointer accent-cyan"
+                      checked={selected.includes(project.id)}
+                      onChange={(event) =>
+                        setSelected((ids) =>
+                          event.target.checked
+                            ? [...ids, project.id]
+                            : ids.filter((id) => id !== project.id),
+                        )
+                      }
+                    />
+                  </label>
                   <button
                     type="button"
                     aria-label={`Delete ${project.name}`}

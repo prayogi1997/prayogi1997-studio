@@ -16,6 +16,20 @@ export interface VideoSettings {
   fps: FrameRate
   background: Background
   format: VideoFormat
+  /** Film grain: 0 is off, 3 is strong. Transparent videos have none. */
+  grain: number
+}
+
+export const MAX_GRAIN = 3
+
+export const DEFAULT_SETTINGS: VideoSettings = {
+  duration: 10,
+  aspectRatio: '16:9',
+  resolution: '1080p',
+  fps: 60,
+  background: 'solid',
+  format: 'mp4',
+  grain: 0,
 }
 
 /** MP4 has no transparency, so a transparent video is always MOV. */

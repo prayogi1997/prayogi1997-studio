@@ -14,6 +14,7 @@ export const defaults: VideoSettings = {
   fps: 30,
   background: 'solid',
   format: 'mp4',
+  grain: 0,
 }
 
 /** Open the app with this code and these settings already saved. */

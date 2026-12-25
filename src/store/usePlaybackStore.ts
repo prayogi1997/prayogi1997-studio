@@ -16,7 +16,7 @@ interface PlaybackState {
 export const usePlaybackStore = create<PlaybackState>()((set) => ({
   time: 0,
   isPlaying: false,
-  loop: false,
+  loop: true,
   isReady: false,
   seek: (time) => set({ time }),
   setPlaying: (isPlaying) => set({ isPlaying }),

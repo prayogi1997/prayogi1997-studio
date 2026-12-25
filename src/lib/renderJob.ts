@@ -4,15 +4,18 @@ export interface RenderRequest {
   /** Complete page from buildPreviewDocument(). */
   html: string
   settings: VideoSettings
+  /** Shown in the queue and used for the file name. */
+  name?: string
 }
 
-/** State of the latest render, as reported by /api/render. */
+/** One video in the render queue, as reported by /api/render. */
 export interface RenderJob {
   id: string
-  status: 'rendering' | 'finishing' | 'done' | 'failed' | 'cancelled'
+  name?: string
+  status: 'queued' | 'rendering' | 'finishing' | 'done' | 'failed'
   framesDone: number
   framesTotal: number
-  /** Seconds since the render started. */
+  /** Seconds since the render started. 0 while it waits. */
   elapsed: number
   settings: VideoSettings
   fileName: string

@@ -8,6 +8,8 @@ import { getDimensions, type VideoSettings } from '../src/lib/video.ts'
 const PAGE_URL = 'http://render.localhost/'
 const FRAME_TIMEOUT_MS = 60_000
 const CAPTURE_ATTEMPTS = 4
+// Per grain level. H.264 smooths anything below 3 away again.
+const GRAIN_STRENGTH = [0, 3, 4, 6]
 const OUT_OF_MEMORY =
   'This computer ran out of memory. Close other programs and try again, or choose 1080p.'
 
@@ -74,7 +76,7 @@ async function launchBrowser() {
 // FFmpeg's defaults buffer dozens of frames, which takes 3 GB at 4K. These limits
 // keep it near 1 GB, and are faster because the computer does not start swapping.
 function encoderArgs(settings: VideoSettings, outputPath: string) {
-  const { format, fps, background, resolution } = settings
+  const { format, fps, background, resolution, grain } = settings
   const isTransparent = background === 'transparent'
   const h264 = [
     ...['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-rc-lookahead', '10'],
@@ -86,8 +88,14 @@ function encoderArgs(settings: VideoSettings, outputPath: string) {
   const prores = ['-c:v', 'prores_ks', '-profile:v', 'hq', '-vendor', 'apl0']
   const png = ['-c:v', 'png', '-pred', 'up', '-pix_fmt', 'rgba']
   // Without these, players may show slightly different colors than the browser.
+  const filters = ['scale=out_color_matrix=bt709:out_range=tv']
+  // Different on every frame, and only in the brightness. The filter works on 8-bit video.
+  if (grain > 0) {
+    filters.push(`format=${format === 'mp4' ? 'yuv420p' : 'yuv422p'}`)
+    filters.push(`noise=c0s=${GRAIN_STRENGTH[grain]}:c0f=t`)
+  }
   const toVideoColors = [
-    ...['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-filter_threads', '2'],
+    ...['-vf', filters.join(','), '-filter_threads', '2'],
     ...['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'],
     ...['-pix_fmt', format === 'mp4' ? 'yuv420p' : 'yuv422p10le'],
   ]

@@ -6,12 +6,13 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 import type { RenderJob, RenderRequest } from '../src/lib/renderJob.ts'
-import { getDimensions, MAX_DURATION, MIN_DURATION } from '../src/lib/video.ts'
+import { getDimensions, MAX_DURATION, MAX_GRAIN, MIN_DURATION } from '../src/lib/video.ts'
 import { renderThumbnail, renderVideo } from './renderVideo.ts'
 
 const MAX_BODY_BYTES = 100 * 1024 * 1024
 
 interface ServerJob extends Omit<RenderJob, 'elapsed'> {
+  html: string
   startedAt: number
   folder: string
   filePath: string
@@ -36,9 +37,10 @@ async function readRequest(req: IncomingMessage): Promise<RenderRequest> {
     chunks.push(chunk)
   }
   try {
-    const { html, settings: s } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    const { html, name, settings: s } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     const isValid =
       typeof html === 'string' &&
+      (name === undefined || (typeof name === 'string' && name.length <= 100)) &&
       Number.isInteger(s.duration) &&
       s.duration >= MIN_DURATION &&
       s.duration <= MAX_DURATION &&
@@ -47,85 +49,125 @@ async function readRequest(req: IncomingMessage): Promise<RenderRequest> {
       [30, 60].includes(s.fps) &&
       ['solid', 'transparent'].includes(s.background) &&
       ['mp4', 'mov'].includes(s.format) &&
+      Number.isInteger(s.grain) &&
+      s.grain >= 0 &&
+      s.grain <= MAX_GRAIN &&
       !(s.background === 'transparent' && s.format === 'mp4')
-    if (isValid) return { html, settings: s }
+    if (isValid) return { html, name, settings: s }
   } catch {
     // Falls through to the error below.
   }
   throw new RequestError(400, 'The render settings are not valid.')
 }
 
+/** Safe in a file name and in an HTTP header. */
+const toFileName = (name = '') =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'video'
+
 export function createRenderHandler() {
-  // One render at a time. The finished video is kept until the next one starts.
-  let job: ServerJob | undefined
+  // Rendered one at a time, in order. Finished videos stay until they are removed.
+  const jobs: ServerJob[] = []
+  let isRunning = false
 
-  const isActive = () => job?.status === 'rendering' || job?.status === 'finishing'
-
-  async function discardJob() {
-    if (!job) return
-    const { controller, finished, folder } = job
-    controller.abort(new Error('cancelled'))
-    await finished
-    await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
-  }
-
-  async function startJob({ html, settings }: RenderRequest) {
-    if (isActive()) throw new RequestError(409, 'Another video is still rendering.')
-    const previous = job
+  function addJob({ html, name, settings }: RenderRequest) {
+    // A double click must not render the same video twice.
+    const isWaiting = jobs.some(
+      (job) =>
+        !['done', 'failed'].includes(job.status) &&
+        job.html === html &&
+        JSON.stringify(job.settings) === JSON.stringify(settings),
+    )
+    if (isWaiting) return
     const id = randomUUID()
     const { width, height } = getDimensions(settings.resolution, settings.aspectRatio)
-    const next: ServerJob = {
+    jobs.push({
       id,
-      status: 'rendering',
+      name,
+      html,
+      status: 'queued',
       framesDone: 0,
       framesTotal: settings.duration * settings.fps,
-      startedAt: Date.now(),
+      startedAt: 0,
       settings,
-      fileName: `video-${width}x${height}-${settings.fps}fps-${id.slice(0, 4)}.${settings.format}`,
+      fileName: `${toFileName(name)}-${width}x${height}-${settings.fps}fps-${id.slice(0, 4)}.${settings.format}`,
       folder: '',
       filePath: '',
       controller: new AbortController(),
       finished: Promise.resolve(),
-    }
-    job = next
-    next.finished = (async () => {
-      try {
-        if (previous) await rm(previous.folder, { recursive: true, force: true }).catch(() => {})
-        next.folder = await mkdtemp(path.join(tmpdir(), 'html-to-video-'))
-        next.filePath = path.join(next.folder, `video.${settings.format}`)
-        await renderVideo({
-          html,
-          settings,
-          outputPath: next.filePath,
-          signal: next.controller.signal,
-          onFrame: (framesDone) => {
-            next.framesDone = framesDone
-            if (framesDone === next.framesTotal) next.status = 'finishing'
-          },
-          onCodeError: (message) => (next.codeError = message),
-        })
-        next.fileSize = (await stat(next.filePath)).size
-        next.status = 'done'
-      } catch (error) {
-        next.status = next.controller.signal.aborted ? 'cancelled' : 'failed'
-        if (next.status === 'failed') {
-          next.error = error instanceof Error ? error.message : String(error)
-        }
-      }
-    })()
+    })
+    void runQueue()
   }
 
-  function describeJob(): RenderJob | null {
-    if (!job) return null
-    const { startedAt, folder, filePath, controller, finished, ...visible } = job
-    return { ...visible, elapsed: (Date.now() - startedAt) / 1000 }
+  async function runQueue() {
+    if (isRunning) return
+    isRunning = true
+    for (;;) {
+      const next = jobs.find((job) => job.status === 'queued')
+      if (!next) break
+      next.finished = renderJob(next)
+      await next.finished
+    }
+    isRunning = false
+  }
+
+  /** Never rejects: a failed video must not stop the ones after it. */
+  async function renderJob(job: ServerJob) {
+    job.status = 'rendering'
+    job.startedAt = Date.now()
+    try {
+      job.folder = await mkdtemp(path.join(tmpdir(), 'html-to-video-'))
+      job.filePath = path.join(job.folder, `video.${job.settings.format}`)
+      await renderVideo({
+        html: job.html,
+        settings: job.settings,
+        outputPath: job.filePath,
+        signal: job.controller.signal,
+        onFrame: (framesDone) => {
+          job.framesDone = framesDone
+          if (framesDone === job.framesTotal) job.status = 'finishing'
+        },
+        onCodeError: (message) => (job.codeError = message),
+      })
+      job.fileSize = (await stat(job.filePath)).size
+      job.status = 'done'
+    } catch (error) {
+      job.status = 'failed'
+      job.error = error instanceof Error ? error.message : String(error)
+      if (job.folder) await removeFolder(job.folder)
+    }
+    job.html = '' // can be many megabytes
+  }
+
+  const removeFolder = (folder: string) =>
+    rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})
+
+  /** Takes a video out of the queue: stops it if needed and deletes its file. */
+  async function removeJob(job: ServerJob) {
+    jobs.splice(jobs.indexOf(job), 1)
+    job.controller.abort(new Error('cancelled'))
+    await job.finished
+    if (job.folder) await removeFolder(job.folder)
+  }
+
+  const discardJobs = async () => void (await Promise.all([...jobs].map(removeJob)))
+
+  function describeJobs(): RenderJob[] {
+    return jobs.map(({ html, startedAt, folder, filePath, controller, finished, ...visible }) => ({
+      ...visible,
+      elapsed: startedAt ? (Date.now() - startedAt) / 1000 : 0,
+    }))
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
-    const route = `${req.method} ${req.url?.split('?')[0]}`
+    const [, action = '', id = ''] = (req.url ?? '/').split('?')[0].split('/')
+    const route = `${req.method} /${action}`
 
     if (route === 'GET /file') {
-      if (job?.status !== 'done') throw new RequestError(404, 'There is no finished video.')
+      const job = jobs.find((job) => job.id === id)
+      if (job?.status !== 'done') throw new RequestError(404, 'This video is no longer available.')
       res.setHeader('Content-Type', job.settings.format === 'mov' ? 'video/quicktime' : 'video/mp4')
       res.setHeader('Content-Length', String(job.fileSize))
       res.setHeader('Content-Disposition', `attachment; filename="${job.fileName}"`)
@@ -140,7 +182,7 @@ export function createRenderHandler() {
     }
     if (route === 'POST /thumbnail') {
       const request = await readRequest(req)
-      if (isActive()) throw new RequestError(409, 'A video is still rendering.')
+      if (isRunning) throw new RequestError(409, 'A video is still rendering.')
       const { duration, fps, aspectRatio } = request.settings
       const width = aspectRatio === '16:9' ? 480 : 270
       const image = await renderThumbnail(request, Math.floor((duration * fps) / 2), width)
@@ -149,18 +191,16 @@ export function createRenderHandler() {
       return
     }
     if (route === 'POST /') {
-      await startJob(await readRequest(req))
-    } else if (route === 'DELETE /') {
-      if (isActive()) {
-        job?.controller.abort(new Error('cancelled'))
-        await job?.finished
-      }
+      addJob(await readRequest(req))
+    } else if (req.method === 'DELETE') {
+      const job = jobs.find((job) => job.id === action)
+      if (job) await removeJob(job)
     } else if (route !== 'GET /') {
       throw new RequestError(404, 'Not found.')
     }
     res.setHeader('Content-Type', 'application/json')
     res.setHeader('Cache-Control', 'no-store')
-    res.end(JSON.stringify(describeJob()))
+    res.end(JSON.stringify(describeJobs()))
   }
 
   const middleware = (req: IncomingMessage, res: ServerResponse) => {
@@ -170,7 +210,7 @@ export function createRenderHandler() {
       res.end(JSON.stringify({ message: error.message }))
     })
   }
-  return { middleware, discardJob }
+  return { middleware, discardJobs }
 }
 
 /** Adds /api/render to `npm run dev` and `npm run preview`. */
@@ -178,14 +218,14 @@ export function renderApi(): Plugin {
   return {
     name: 'render-api',
     configureServer(server) {
-      const { middleware, discardJob } = createRenderHandler()
+      const { middleware, discardJobs } = createRenderHandler()
       server.middlewares.use('/api/render', middleware)
-      server.httpServer?.on('close', () => void discardJob())
+      server.httpServer?.on('close', () => void discardJobs())
     },
     configurePreviewServer(server) {
-      const { middleware, discardJob } = createRenderHandler()
+      const { middleware, discardJobs } = createRenderHandler()
       server.middlewares.use('/api/render', middleware)
-      server.httpServer.on('close', () => void discardJob())
+      server.httpServer.on('close', () => void discardJobs())
     },
   }
 }

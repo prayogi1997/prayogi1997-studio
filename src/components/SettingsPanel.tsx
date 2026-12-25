@@ -32,6 +32,12 @@ const FORMATS = [
   { value: 'mp4', label: 'MP4' },
   { value: 'mov', label: 'MOV' },
 ] as const
+const GRAINS = [
+  { value: 0, label: 'Off' },
+  { value: 1, label: 'Light' },
+  { value: 2, label: 'Medium' },
+  { value: 3, label: 'Strong' },
+] as const
 
 function Field({
   label,
@@ -107,6 +113,22 @@ export function SettingsPanel() {
           options={FORMATS}
           value={settings.format}
           onChange={(format) => update({ format })}
+        />
+      </Field>
+      <Field
+        label={
+          settings.background === 'transparent'
+            ? 'Film grain (solid background only)'
+            : 'Film grain (smooths gradients, only in the rendered video)'
+        }
+        className="col-span-2"
+      >
+        <Segmented
+          label="Film grain"
+          options={GRAINS}
+          value={settings.grain}
+          disabled={settings.background === 'transparent'}
+          onChange={(grain) => update({ grain })}
         />
       </Field>
     </section>

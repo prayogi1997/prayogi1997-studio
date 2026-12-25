@@ -42,7 +42,7 @@ async function isAlreadyRunning() {
   }
 }
 
-const { middleware, discardJob } = createRenderHandler()
+const { middleware, discardJobs } = createRenderHandler()
 
 const server = createServer((req, res) => {
   // A website could point its own domain at this computer. Answer only to our address.
@@ -92,5 +92,5 @@ server.listen(PORT, 'localhost', () => {
 
 // SIGHUP is what Windows sends when the console window is closed.
 for (const signal of ['SIGINT', 'SIGHUP', 'SIGTERM'] as const) {
-  process.on(signal, () => void discardJob().finally(() => process.exit()))
+  process.on(signal, () => void discardJobs().finally(() => process.exit()))
 }

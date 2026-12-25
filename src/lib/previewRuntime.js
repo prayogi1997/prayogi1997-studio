@@ -134,6 +134,69 @@
     }
   }
 
+  // --- draw(ctx, time, width, height) ---------------------------------------
+  /** Names of a function's parameters, without default values and comments. */
+  function parameterNames(fn) {
+    const source = String(fn).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
+    const list = source.match(/^[^(]*\(([^)]*)\)/)?.[1] ?? ''
+    return list.split(',').map((name) => name.split('=')[0].trim())
+  }
+
+  function createCanvasDraw(fn, second) {
+    const width = innerWidth
+    const height = innerHeight
+    // 4K renders have two real pixels per CSS pixel. The code should not notice that.
+    const density = window.__renderEpoch ? Math.max(1, devicePixelRatio) : 1
+    const canvas = document.createElement('canvas')
+    canvas.width = width * density
+    canvas.height = height * density
+    canvas.style.cssText = `display:block;width:${width}px;height:${height}px`
+    document.body.append(canvas)
+    const ctx = canvas.getContext('2d')
+    const clear = () => {
+      ctx.reset()
+      if (density !== 1) ctx.scale(density, density)
+    }
+    if (density !== 1) hideDensity(ctx, density, { width, height }, clear)
+
+    return () => {
+      clear()
+      const progress = frame / target.total
+      if (/^(w|width|cw)$/i.test(second)) fn(ctx, width, height, frame, progress)
+      else fn(ctx, frame / target.fps, width, height, {})
+    }
+  }
+
+  /** Sizes that canvas measures in real pixels behave as if they were CSS pixels. */
+  function hideDensity(ctx, density, size, clear) {
+    const native = CanvasRenderingContext2D.prototype
+    const base = new DOMMatrix().scale(density)
+    ctx.setTransform = (...args) => {
+      native.setTransform.apply(ctx, args)
+      native.setTransform.call(ctx, base.multiply(native.getTransform.call(ctx)))
+    }
+    ctx.resetTransform = () => native.setTransform.call(ctx, base)
+    ctx.getTransform = () => base.inverse().multiply(native.getTransform.call(ctx))
+    for (const name of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
+      const { get, set } = Object.getOwnPropertyDescriptor(native, name)
+      Object.defineProperty(ctx, name, {
+        get: () => get.call(ctx) / density,
+        set: (value) => set.call(ctx, value * density),
+      })
+    }
+    const filter = Object.getOwnPropertyDescriptor(native, 'filter')
+    const scalePixels = (value, factor) =>
+      String(value).replace(/([\d.]+)px/g, (_, number) => `${number * factor}px`)
+    Object.defineProperty(ctx, 'filter', {
+      get: () => scalePixels(filter.get.call(ctx), 1 / density),
+      set: (value) => filter.set.call(ctx, scalePixels(value, density)),
+    })
+    for (const name of ['width', 'height']) {
+      // Setting a canvas size, even to the same value, is a common way to clear it.
+      Object.defineProperty(ctx.canvas, name, { get: () => size[name], set: clear })
+    }
+  }
+
   // --- draw(svg, width, height, frame, progress) ----------------------------
   let drawFrame = null
 
@@ -144,8 +207,17 @@
     } catch {
       return
     }
-    // Canvas loops are often called draw() too, but take at most a timestamp.
-    if (typeof fn !== 'function' || fn.length < 4) return
+    if (typeof fn !== 'function') return
+    const [first, second] = parameterNames(fn)
+    if (/^(ctx|context|canvas|c|g)$/i.test(first) || /^(t|time|sec|seconds|elapsed)$/i.test(second)) {
+      // A page with its own canvas or its own loop calls draw() itself.
+      if (second && !stateful && !document.querySelector('canvas')) {
+        drawFrame = createCanvasDraw(fn, second)
+      }
+      return
+    }
+    // Other helpers are often called draw() too, but take fewer values.
+    if (fn.length < 4) return
     let svg = document.querySelector('svg')
     if (!svg) {
       svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')

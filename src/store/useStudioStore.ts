@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { escapeClosingTags, isDrawScript } from '../lib/previewDocument'
-import { applySettings, type VideoSettings } from '../lib/video'
+import { applySettings, DEFAULT_SETTINGS, type VideoSettings } from '../lib/video'
 
 interface StudioState {
   /** An HTML page, or a bare draw(svg, ...) script. */
@@ -57,14 +57,7 @@ export const useStudioStore = create<StudioState>()(
   persist(
     (set) => ({
       code: '',
-      settings: {
-        duration: 10,
-        aspectRatio: '16:9',
-        resolution: '1080p',
-        fps: 60,
-        background: 'solid',
-        format: 'mp4',
-      },
+      settings: DEFAULT_SETTINGS,
       replaced: null,
       setCode: (code) => set({ code }),
       openProject: (code, patch) =>

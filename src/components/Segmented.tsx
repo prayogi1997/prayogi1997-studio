@@ -7,6 +7,7 @@ interface SegmentedProps<T extends string | number> {
   onChange: (value: T) => void
   /** `cards` stacks a large icon over the label. */
   variant?: 'choice' | 'cards'
+  disabled?: boolean
 }
 
 const boxed =
@@ -24,20 +25,22 @@ export function Segmented<T extends string | number>({
   value,
   onChange,
   variant = 'choice',
+  disabled = false,
 }: SegmentedProps<T>) {
   const name = useId()
 
   return (
-    <div role="radiogroup" aria-label={label} className={styles[variant].group}>
+    <div role="radiogroup" aria-label={label} className={`${styles[variant].group} ${disabled ? 'opacity-45' : ''}`}>
       {options.map((option) => (
         <label
           key={option.value}
-          className={`relative flex cursor-pointer items-center justify-center gap-2 leading-5 whitespace-nowrap transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-cyan ${styles[variant].option}`}
+          className={`relative flex items-center justify-center gap-2 leading-5 whitespace-nowrap transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-cyan ${styles[variant].option}`}
         >
           <input
             type="radio"
             name={name}
-            className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+            disabled={disabled}
+            className="absolute inset-0 cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
             checked={option.value === value}
             onChange={() => onChange(option.value)}
           />

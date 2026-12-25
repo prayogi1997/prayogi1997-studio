@@ -32,6 +32,34 @@ test('a draw() script shows exactly the requested frame', async ({ page }) => {
   await expect.poll(() => preview(page).locator('svg').innerHTML()).toBe(expected)
 })
 
+test('a canvas draw(ctx, time, w, h) script gets seconds and a clean canvas', async ({ page }) => {
+  await openWith(
+    page,
+    'const draw = (ctx, time, w = 1, h = 1) => { document.title = [time, w, h].join(); ctx.fillStyle = "red"; ctx.fillRect(time * 100, 0, 50, 50) }',
+  )
+  const canvas = preview(page).locator('canvas')
+  await expect(canvas).toHaveCount(1)
+  await showFrame(page, 60)
+  const read = () =>
+    canvas.evaluate((element: HTMLCanvasElement) => {
+      const red = (x: number) => element.getContext('2d')!.getImageData(x, 10, 1, 1).data[3]
+      return [document.title, red(10), red(210)].join(' ')
+    })
+  await expect.poll(read).toBe('2,1920,1080 0 255')
+  await showFrame(page, 0)
+  await expect.poll(read).toBe('0,1920,1080 255 0')
+})
+
+test('a page that draws on its own canvas is left alone', async ({ page }) => {
+  await openWith(
+    page,
+    '<canvas id="c"></canvas><script>let n=0;function draw(ctx,t,w,h){n++;document.title=n}draw(c.getContext("2d"),0,1,1)</script>',
+  )
+  await showFrame(page, 60)
+  await expect(preview(page).locator('canvas')).toHaveCount(1)
+  expect(await preview(page).locator('canvas').evaluate(() => document.title)).toBe('1')
+})
+
 test('CSS animations follow the playhead in both directions', async ({ page }) => {
   await openWith(
     page,
@@ -61,8 +89,13 @@ test('JavaScript animations repeat identically after going back', async ({ page 
   await expect(output).toHaveText(first!)
 })
 
-test('playback stops at the chosen duration', async ({ page }) => {
+test('playback repeats until loop is turned off', async ({ page }) => {
   await openWith(page, speechBubble, { duration: 1 })
+  const loop = page.getByRole('button', { name: 'Loop' })
+  await expect(loop).toHaveAttribute('aria-pressed', 'true')
+  await page.waitForTimeout(2500)
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+  await loop.click()
   await expect(page.getByTestId('time')).toHaveText('00:01 / 00:01')
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
 })

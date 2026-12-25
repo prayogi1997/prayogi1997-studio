@@ -18,5 +18,6 @@ CARA MEMBUAT VIDEO
 2. Atur durasi, rasio, resolusi, dan format di "Video output".
 3. Klik "Render video", tunggu sampai selesai, lalu klik "Download".
 
-Hanya video terakhir yang disimpan. Unduh dulu sebelum merender lagi atau menutup aplikasi.
+Beberapa video bisa diantrekan dengan "Add to queue".
+Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus.
 Kalau memori komputer tidak cukup, tutup program lain atau pilih 1080p.

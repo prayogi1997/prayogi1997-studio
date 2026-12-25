@@ -3,7 +3,7 @@ import runtime from './previewRuntime.js?raw'
 // A video frame has no margins or scrollbars. User styles come later and win.
 const BASE_STYLE = 'html,body{margin:0}html{overflow:hidden}'
 
-/** True for a bare draw(svg, ...) script, as opposed to an HTML page. */
+/** True for a bare draw(svg, ...) or draw(ctx, ...) script, as opposed to an HTML page. */
 export function isDrawScript(code: string) {
   return (
     !code.trimStart().startsWith('<') &&

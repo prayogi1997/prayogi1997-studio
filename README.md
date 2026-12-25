@@ -31,7 +31,16 @@ Hasilnya satu file ZIP di folder `release`. Penerima mengekstraknya, lalu klik d
 4. Klik **Render video** dan tunggu sampai muncul "Your video is ready".
 5. Klik **Download**.
 
-Hanya video terakhir yang disimpan. Unduh dulu sebelum merender lagi atau menutup aplikasi.
+Preview berulang terus. Klik ikon **Loop** di timeline untuk mematikannya.
+
+## Merender banyak video sekaligus
+
+- Selama satu video dirender, tombolnya berubah menjadi **Add to queue**. Klik untuk menambahkan video berikutnya ke antrean.
+- Untuk video yang sudah disimpan, buka **Templates**, centang yang diinginkan di **Saved by you**, lalu klik **Render selected**. Setiap video memakai pengaturannya sendiri, dan namanya menjadi nama file.
+
+Video dirender bergantian. Kalau satu gagal, yang lain tetap lanjut. Setiap video punya tombol **Download** sendiri di daftar antrean.
+
+Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus. Tanda silang menghapus video dari daftar dan membebaskan ruang disk.
 
 ## Template dan video tersimpan
 
@@ -54,6 +63,17 @@ function draw(svg, width, height, frame, progress) {
 }
 ```
 
+**Fungsi `draw` untuk Canvas**, dengan `time` dalam detik:
+
+```js
+function draw(ctx, time, w, h) {
+  ctx.fillStyle = 'tomato'
+  ctx.fillRect(time * 100, h / 2, 80, 80)
+}
+```
+
+Kanvas dibuat otomatis dan dibersihkan sebelum setiap frame.
+
 Kalau kodenya punya durasi sendiri, misalnya `DURATION = 10`, pilih durasi yang sama di aplikasi.
 
 ## Memilih format
@@ -64,6 +84,8 @@ Kalau kodenya punya durasi sendiri, misalnya `DURATION = 10`, pilih durasi yang 
 | Greenscreen | MP4, dengan latar hijau di dalam kode |
 | Kualitas tertinggi untuk microstock | MOV (ProRes 422 HQ), ukuran filenya besar |
 | Latar transparan | Transparent, otomatis menjadi MOV (PNG dengan alpha) |
+
+**Film grain** menambah bintik sangat halus supaya gradasi warna tidak terlihat bergaris. Mulai dari **Light**. Ukuran file MP4 menjadi jauh lebih besar, dan efeknya hanya terlihat di video hasil render. Video transparan tidak memakainya.
 
 Shutterstock dan Adobe Stock meminta durasi 5 sampai 60 detik.
 

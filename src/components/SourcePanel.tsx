@@ -41,7 +41,7 @@ export function SourcePanel() {
   return (
     <section
       aria-labelledby="source-code"
-      className="flex h-[420px] min-w-0 flex-col lg:h-auto lg:min-h-0 lg:flex-1"
+      className="flex h-[420px] min-w-0 flex-col lg:h-auto lg:min-h-60 lg:flex-1"
     >
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
         <h2 id="source-code" className="flex items-center gap-2 text-base font-semibold">
