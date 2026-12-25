@@ -56,7 +56,7 @@ export function CompareView({ picture, zoom, showOutline }: CompareViewProps) {
     <div
       ref={boxRef}
       data-testid="compare"
-      className={`relative size-full touch-none overflow-hidden bg-[repeating-conic-gradient(#1a2336_0_25%,#131b2b_0_50%)] bg-size-[24px_24px] select-none ${zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      className={`relative size-full overflow-hidden bg-[repeating-conic-gradient(#1a2336_0_25%,#131b2b_0_50%)] bg-size-[24px_24px] select-none ${zoom > 1 ? 'cursor-grab touch-none active:cursor-grabbing' : 'touch-pan-y'}`}
       onPointerDown={(event) => {
         if (zoom === 1) return
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -112,7 +112,7 @@ export function CompareView({ picture, zoom, showOutline }: CompareViewProps) {
           event.stopPropagation()
           moveDivider(event)
         }}
-        className="absolute inset-y-0 w-8 -translate-x-1/2 cursor-ew-resize"
+        className="absolute inset-y-0 w-8 -translate-x-1/2 cursor-ew-resize touch-none pointer-coarse:w-14"
         style={{ left: `${divider}%` }}
       >
         <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-playhead" />

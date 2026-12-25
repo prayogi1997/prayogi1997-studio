@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "start": "vite build && vite preview --port 5173 --strictPort --open",
+    "website": "tsc --noEmit && node scripts/build-website.js",
     "portable": "tsc --noEmit && node scripts/build-portable.js",
     "test": "playwright test"
   },

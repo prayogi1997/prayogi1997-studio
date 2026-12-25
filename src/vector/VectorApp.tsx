@@ -21,7 +21,7 @@ const ZOOMS = [
 const MAX_FILE_BYTES = 45_000_000
 
 const toolButton =
-  'inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm transition-colors enabled:hover:bg-raised disabled:opacity-50 aria-pressed:border-cyan aria-pressed:text-cyan'
+  'inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm transition-colors pointer-coarse:h-11 enabled:hover:bg-raised disabled:opacity-50 aria-pressed:border-cyan aria-pressed:text-cyan'
 
 function formatSize(bytes: number) {
   return bytes < 1e6 ? `${Math.ceil(bytes / 1e3)} KB` : `${(bytes / 1e6).toFixed(1)} MB`
@@ -134,7 +134,7 @@ function Tile({ picture, selected }: { picture: Picture; selected: boolean }) {
         aria-label={`Remove ${name}`}
         title="Remove"
         onClick={() => removePicture(id)}
-        className="absolute top-1 right-1 grid size-6 place-items-center rounded-md bg-desk/85 hover:bg-raised"
+        className="absolute top-1 right-1 grid size-6 place-items-center rounded-md bg-desk/85 pointer-coarse:size-9 hover:bg-raised"
       >
         <X className="size-3.5" aria-hidden />
       </button>
@@ -206,7 +206,8 @@ export default function VectorApp() {
         </p>
       )}
       <main className="flex min-h-0 flex-1 flex-col">
-        <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
+        {/* On small screens the pictures come before the settings. */}
+        <div className="min-h-0 flex-1 max-lg:contents lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className={`flex min-w-0 ${isOver ? 'outline-2 -outline-offset-4 outline-cyan' : ''}`}>
             {selected ? (
               <Viewer picture={selected} />
@@ -217,7 +218,9 @@ export default function VectorApp() {
                 className="m-5 flex min-h-80 flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line p-6 text-center transition-colors hover:border-cyan"
               >
                 <ImagePlus className="mb-2 size-10 text-cyan" strokeWidth={1.25} aria-hidden />
-                <span className="text-xl font-bold">Choose pictures, or drop them here</span>
+                <span className="text-xl font-bold">
+                  Choose pictures<span className="pointer-coarse:hidden">, or drop them here</span>
+                </span>
                 <span className="max-w-md text-muted">
                   PNG, JPG or WebP. Logos, icons and flat illustrations work best. Photos become
                   many small shapes.
@@ -225,7 +228,7 @@ export default function VectorApp() {
               </button>
             )}
           </div>
-          <div className="min-h-0 overflow-y-auto border-t border-line bg-panel lg:border-t-0 lg:border-l">
+          <div className="min-h-0 overflow-y-auto border-t border-line bg-panel max-lg:order-last lg:border-t-0 lg:border-l">
             <VectorSettings />
           </div>
         </div>

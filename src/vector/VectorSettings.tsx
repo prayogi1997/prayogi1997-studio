@@ -116,7 +116,7 @@ export function VectorSettings() {
           aria-label="Artboard"
           value={options.artboard}
           onChange={(event) => updateOptions({ artboard: event.target.value as Artboard })}
-          className="h-10 rounded-lg border border-line bg-inset px-3 text-sm"
+          className="h-10 rounded-lg border border-line bg-inset px-3 text-sm pointer-coarse:h-12 pointer-coarse:text-base"
         >
           {ARTBOARDS.map(({ value, label }) => (
             <option key={value} value={value}>

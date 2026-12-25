@@ -1,11 +1,15 @@
 import { exportVector, type VectorFile } from './exportVector.ts'
 import { flatten } from './flatten.ts'
 import type { VectorOptions } from './options.ts'
+import { readPixels } from './readPixels.ts'
 import { trace } from './trace.ts'
 
 export interface TraceRequest {
   id: string
-  file: Blob
+  /** A file, or its pixels when the worker cannot read them. */
+  picture: Blob | ImageData
+  /** Larger pictures are made smaller first. */
+  maxSide: number
   options: VectorOptions
 }
 
@@ -19,30 +23,12 @@ export type TraceResponse =
   | { id: string; result: TraceResult }
   | { id: string; error: string }
 
-/** More pixels cost time without making better curves. Small pictures get smoother when doubled. */
-const MAX_SIDE = 2048
-const MAX_ENLARGEMENT = 2
-
-async function readPixels(file: Blob) {
-  const bitmap = await createImageBitmap(file).catch(() => {
-    throw new Error('This file could not be opened as a picture.')
-  })
-  const longest = Math.max(bitmap.width, bitmap.height)
-  const scale = Math.min(MAX_ENLARGEMENT, MAX_SIDE / longest)
-  const width = Math.max(1, Math.round(bitmap.width * scale))
-  const height = Math.max(1, Math.round(bitmap.height * scale))
-  if (Math.min(width, height) < 16) throw new Error('This picture is too small to trace.')
-  const context = new OffscreenCanvas(width, height).getContext('2d')!
-  context.imageSmoothingQuality = 'high'
-  context.drawImage(bitmap, 0, 0, width, height)
-  bitmap.close()
-  return context.getImageData(0, 0, width, height)
-}
-
-self.onmessage = async ({ data: { id, file, options } }: MessageEvent<TraceRequest>) => {
+self.onmessage = async ({ data: request }: MessageEvent<TraceRequest>) => {
+  const { id, picture: source, maxSide, options } = request
   let response: TraceResponse
   try {
-    const { data, width, height } = await readPixels(file)
+    const pixels = source instanceof Blob ? await readPixels(source, maxSide) : source
+    const { data, width, height } = pixels
     const picture = flatten(data, width, height, options)
     const shapes = trace(picture, options.detail)
     if (shapes.length === 0) {

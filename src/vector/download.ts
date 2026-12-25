@@ -6,7 +6,8 @@ function save(content: BlobPart, name: string, type: string) {
   link.href = URL.createObjectURL(new Blob([content], { type }))
   link.download = name
   link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+  // An iPhone asks first, so the file has to stay available for a while.
+  setTimeout(() => URL.revokeObjectURL(link.href), 300_000)
 }
 
 export function downloadPicture({ name, result }: Picture, format: 'svg' | 'eps') {

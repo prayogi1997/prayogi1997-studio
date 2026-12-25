@@ -14,7 +14,7 @@ const boxed =
   'flex-1 rounded-lg border border-line text-sm text-muted hover:text-ink has-checked:border-cyan has-checked:bg-cyan/10 has-checked:font-semibold has-checked:text-ink'
 
 const styles = {
-  choice: { group: 'flex gap-2', option: `${boxed} px-2 py-1.5` },
+  choice: { group: 'flex gap-2', option: `${boxed} px-2 py-1.5 pointer-coarse:py-3` },
   cards: { group: 'flex flex-1 gap-2', option: `${boxed} flex-col px-2 py-3` },
 }
 

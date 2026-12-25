@@ -195,6 +195,38 @@ test('the vector page fits a phone screen', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })
 
+test('works by touch, also where only the page can read pictures', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 700 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  // Like an iPhone before iOS 16.4.
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'OffscreenCanvas'))
+  await page.goto('/#/vector')
+  await addPictures(page, [
+    { name: 'logo.jpg', base64: await drawPicture(page) },
+    { name: 'broken.jpg', base64: 'AAAA' },
+  ])
+  await expect(summary(page)).toContainText('shapes', { timeout: 30_000 })
+  await expect(page.getByLabel('Failed')).toBeVisible()
+  await page.getByRole('button', { name: 'Show logo' }).tap()
+  const button = page.getByRole('button', { name: 'Download EPS' })
+  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  const [file] = await Promise.all([page.waitForEvent('download'), button.tap()])
+  expect(file.suggestedFilename()).toBe('logo.eps')
+  // The other pictures are nearer than the settings.
+  const [pictures, settings] = await Promise.all(
+    [page.getByLabel('Pictures', { exact: true }), page.getByRole('heading', { name: 'Vector output' })].map(
+      (part) => part.boundingBox(),
+    ),
+  )
+  expect(pictures!.y).toBeLessThan(settings!.y)
+  await context.close()
+})
+
 test('a gradient becomes one smooth shape, or flat bands on request', async ({ page }) => {
   await page.goto('/#/vector')
   const base64 = await page.evaluate(() => {

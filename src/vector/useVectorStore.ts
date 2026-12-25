@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { DEFAULT_OPTIONS, type VectorOptions } from './options'
+import { HAS_OFFSCREEN_CANVAS, readPixels } from './readPixels'
 import type { TraceRequest, TraceResponse, TraceResult } from './worker'
 
 export interface Picture {
@@ -54,6 +55,12 @@ function update(id: string, patch: Partial<Picture>) {
   }))
 }
 
+/**
+ * More pixels cost time without making better curves. Phones and tablets have less memory, and
+ * the system closes pages that use too much of it.
+ */
+const MAX_SIDE = matchMedia('(pointer: coarse)').matches ? 1400 : 2048
+
 // One picture at a time. Tracing happens in a worker, so the page stays responsive.
 let worker: Worker | undefined
 
@@ -97,7 +104,19 @@ function traceNext() {
     }
   }
   update(next.id, { status: 'tracing' })
-  worker.postMessage({ id: next.id, file: next.file, options } satisfies TraceRequest)
+  const send = (picture: Blob | ImageData) =>
+    target.postMessage({ id: next.id, picture, maxSide: MAX_SIDE, options } satisfies TraceRequest)
+  const target = worker
+  if (HAS_OFFSCREEN_CANVAS) return send(next.file)
+  readPixels(next.file, MAX_SIDE).then(
+    // The worker may have been stopped in the meantime. Then this picture is traced again.
+    (pixels) => target === worker && send(pixels),
+    (error: Error) => {
+      if (target !== worker) return
+      update(next.id, { status: 'failed', error: error.message })
+      traceNext()
+    },
+  )
 }
 
 function stopWorker() {

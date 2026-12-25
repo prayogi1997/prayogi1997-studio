@@ -28,6 +28,16 @@ npm run portable
 
 Hasilnya satu file ZIP di folder `release`, lengkap dengan **Tutorial** bergambar di dalamnya. `release/Tutorial.html` adalah salinan untuk dikirim terpisah. Penerima mengekstraknya, lalu klik dua kali **Mulai Aplikasi**. Yang dibutuhkan hanya Windows 10 atau 11 (64-bit) dan Chrome atau Edge, tanpa internet.
 
+## Memakai di HP dan tablet
+
+Image to Vector bisa dibuka di browser Android, iPhone, dan iPad sebagai website. Gambar diproses di HP itu sendiri. Html to Video Motion tetap membutuhkan komputer.
+
+```
+npm run website
+```
+
+Unggah **release/Website Image to Vector.zip** ke hosting statis, misalnya Cloudflare Pages. Di layar sentuh gambar diproses pada ukuran yang lebih kecil supaya memorinya cukup, jadi detail halus bisa sedikit berkurang.
+
 ## Cara membuat video
 
 1. Klik **Paste** untuk menempel kode. Animasinya langsung tampil di sebelah kiri.
@@ -133,6 +143,7 @@ Yang belum didukung: suara, serta video dan GIF di dalam HTML.
 npm run dev       jalankan dengan pembaruan langsung
 npm test          jalankan semua tes di Chrome
 npm run portable  buat ZIP untuk dibagikan
+npm run website   buat website Image to Vector untuk HP
 npm run build     periksa tipe dan buat versi siap pakai
 ```
 
@@ -140,5 +151,6 @@ npm run build     periksa tipe dan buat versi siap pakai
 - `tutorial/` berisi tutorial untuk pengguna versi portable.
 - `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
 - `src/vector/` berisi Image to Vector: `flatten.ts` membersihkan warna, `gradient.ts` mengenali gradasi, `trace.ts` dan `fitCurve.ts` membuat bentuk, `exportVector.ts` menulis SVG dan EPS.
+- `src/website.tsx` adalah titik masuk website untuk HP.
 - `server/standalone.ts` adalah server versi portable, tanpa Vite.
 - `server/renderVideo.ts` memotret setiap frame dengan Chrome dan menyusunnya dengan FFmpeg.
