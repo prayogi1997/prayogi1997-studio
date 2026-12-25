@@ -264,3 +264,35 @@ test('pale clouds and a soft shadow stay visible on a gradient sky', async ({ pa
   )
   expect(difference).toBeLessThan(0.02)
 })
+
+test('a small blurry logo gives one clean outline with straight lines', async ({ page }) => {
+  await page.goto('/#/vector')
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 400
+    canvas.height = 340
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#0e131d'
+    ctx.fillRect(0, 0, 400, 340)
+    const gradient = ctx.createLinearGradient(80, 40, 320, 300)
+    gradient.addColorStop(0, '#08e8ff')
+    gradient.addColorStop(1, '#7c3aed')
+    ctx.strokeStyle = gradient
+    ctx.lineWidth = 24
+    ctx.lineJoin = 'round'
+    ctx.moveTo(320, 150)
+    ctx.lineTo(110, 40)
+    ctx.lineTo(110, 300)
+    ctx.lineTo(320, 190)
+    ctx.stroke()
+    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]
+  })
+  await addPictures(page, [{ name: 'logo.jpg', base64 }])
+  await page.getByRole('radio', { name: 'Remove' }).click()
+  await expect(summary(page)).toContainText(/^1 shape,/, { timeout: 30_000 })
+  const svg = (await download(page, 'SVG')).content.toString()
+  const path = svg.match(/<path[^>]* d="([^"]+)"/)![1]
+  // Six long sides and the two ends are lines. The two round corners need a few curves.
+  expect(path.match(/[Ll]/g)!.length).toBeGreaterThanOrEqual(6)
+  expect(path.match(/[Cc]/g)!.length).toBeLessThan(16)
+})

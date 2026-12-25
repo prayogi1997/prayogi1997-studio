@@ -221,42 +221,175 @@ function fitCubic(
   fitCubic(points, split, last, forward, endDirection, tolerance, output)
 }
 
+/** A long straight part of an outline: the first and last point, and the line through them. */
+interface Run {
+  first: number
+  last: number
+  center: Point
+  direction: Point
+}
+
+const MIN_RUN = 80
+/** How far points may be from a straight line, in pixels, and how much they may bend as a whole. */
+const RUN_ERROR = 0.6
+const RUN_BEND = 0.1
+/** So many points at the ends may not leave the line together: there a curve begins. */
+const RUN_END = 10
+
+const turn = (a: Point, b: Point) => a[0] * b[1] - a[1] * b[0]
+
+function fitRun(points: Point[], first: number, last: number, slack = 1): Run | null {
+  const part = points.slice(first, last + 1)
+  const { center, direction } = fitLine(part)
+  if (dot(sub(part[part.length - 1], part[0]), direction) < 0) {
+    direction[0] *= -1
+    direction[1] *= -1
+  }
+  // Noise is on both sides of the line. A curve has its middle on one side and its ends on the other.
+  const thirds = [0, 0, 0]
+  const ends = [0, 0]
+  for (let i = 0; i < part.length; i++) {
+    const [x, y] = sub(part[i], center)
+    const off = x * direction[1] - y * direction[0]
+    if (Math.abs(off) > RUN_ERROR * slack) return null
+    thirds[Math.floor((i * 3) / part.length)] += (off * 3) / part.length
+    if (i < RUN_END) ends[0] += off / RUN_END
+    if (i >= part.length - RUN_END) ends[1] += off / RUN_END
+  }
+  if (Math.abs(thirds[1] - (thirds[0] + thirds[2]) / 2) > RUN_BEND * slack) return null
+  if (Math.max(...ends.map(Math.abs)) > 0.2 * slack) return null
+  return { first, last, center, direction }
+}
+
+/** Finds long straight parts, so they become real lines instead of slightly wavy curves. */
+function findRuns(points: Point[], from: number, to: number) {
+  const runs: Run[] = []
+  let start = from
+  while (start + MIN_RUN <= to) {
+    let run = fitRun(points, start, start + MIN_RUN)
+    if (!run) {
+      start += 4
+      continue
+    }
+    for (let step = 256; step >= 1; step >>= 1) {
+      for (;;) {
+        const longer: Run | null = run.last + step <= to ? fitRun(points, start, run.last + step) : null
+        if (!longer) break
+        run = longer
+      }
+    }
+    for (let step = 4; step >= 1; step >>= 1) {
+      const least: number = runs.length > 0 ? runs[runs.length - 1].last + 1 : from
+      const longer: Run | null = run.first - step >= least ? fitRun(points, run.first - step, run.last) : null
+      if (longer) run = longer
+    }
+    // One line can be found in two parts, slightly beside each other.
+    const previous = runs[runs.length - 1]
+    if (previous && Math.abs(turn(previous.direction, run.direction)) < 0.015) {
+      const whole = fitRun(points, previous.first, run.last, 2)
+      if (whole) {
+        runs.pop()
+        run = whole
+      }
+    }
+    runs.push(run)
+    start = run.last + 1
+  }
+  return runs
+}
+
+const project = (point: Point, { center, direction }: Run) =>
+  add(center, direction, dot(sub(point, center), direction))
+
+/** Where two lines meet, or null if they are almost parallel. */
+function intersect(a: Run, b: Run): Point | null {
+  const cross = turn(a.direction, b.direction)
+  if (Math.abs(cross) < 0.3) return null
+  const gap = sub(b.center, a.center)
+  return add(a.center, a.direction, (gap[0] * b.direction[1] - gap[1] * b.direction[0]) / cross)
+}
+
 /** `points` is a closed outline with about one point per pixel. */
 export function fitOutline(points: Point[], tolerance: number): Outline {
   const n = points.length
-  const corners = findCorners(points)
+  let corners = findCorners(points)
   const segments: Segment[] = []
 
   if (corners.length === 0) {
     const round = smoothWell(points, true)
-    const reach = Math.min(4, n >> 2)
-    const direction = unit(sub(round[reach], round[(n - reach) % n]))
-    const closed = [...round, round[0]]
-    const back: Point = [-direction[0], -direction[1]]
-    fitCubic(closed, 0, n, direction, back, tolerance, segments)
-    return { start: round[0], segments }
+    const [run] = findRuns(round, 0, n - 1)
+    if (!run) {
+      const reach = Math.min(4, n >> 2)
+      const direction = unit(sub(round[reach], round[(n - reach) % n]))
+      const closed = [...round, round[0]]
+      const back: Point = [-direction[0], -direction[1]]
+      fitCubic(closed, 0, n, direction, back, tolerance, segments)
+      return { start: round[0], segments }
+    }
+    // Start in the middle of a straight part, where the ends meet without a bend.
+    const index = (run.first + run.last) >> 1
+    corners = [{ index, point: project(round[index], run) }]
   }
 
-  corners.forEach((corner, c) => {
+  const sides = corners.map((corner, c) => {
     const next = corners[(c + 1) % corners.length]
     const count = (next.index - corner.index + n) % n || n
-    let side: Point[] = [corner.point]
+    const side: Point[] = [corner.point]
     // Points right beside a corner are rounded off, so the sharp tip replaces them.
     for (let k = 1; k < count; k++) {
       if (count > 12 && (k < 4 || k > count - 4)) continue
       side.push(points[(corner.index + k) % n])
     }
     side.push(next.point)
-    side = smoothWell(side, false)
+    const smoothed = smoothWell(side, false)
+    // The tips were estimated from few points, so they do not count here.
+    return { points: smoothed, runs: findRuns(smoothed, 3, smoothed.length - 4) }
+  })
+
+  // A line that almost reaches a corner continues to it.
+  const isNear = (tip: Point, run: Run) => length(sub(tip, project(tip, run))) < 1
+  const reachesStart = (run?: Run) => run !== undefined && run.first <= 12
+  const reachesEnd = (run: Run | undefined, side: Point[]) =>
+    run !== undefined && run.last >= side.length - 13
+  const tips = corners.map(({ point }, c) => {
+    const before = sides[(c - 1 + sides.length) % sides.length]
+    const a = before.runs[before.runs.length - 1]
+    const b = sides[c].runs[0]
+    const tip = reachesEnd(a, before.points) && reachesStart(b) ? intersect(a, b) : null
+    return tip && length(sub(tip, point)) < 5 ? tip : point
+  })
+
+  sides.forEach(({ points: side, runs }, c) => {
     const last = side.length - 1
+    side[0] = tips[c]
+    side[last] = tips[(c + 1) % tips.length]
     if (isStraight(side, 0, last, tolerance * 1.4)) {
-      segments.push([next.point])
+      segments.push([side[last]])
       return
     }
-    const reach = Math.min(6, last)
-    const startDirection = unit(sub(side[reach], side[0]))
-    const endDirection = unit(sub(side[last - reach], side[last]))
-    fitCubic(side, 0, last, startDirection, endDirection, tolerance, segments)
+    const curve = (from: number, to: number, before?: Run, after?: Run) => {
+      if (from >= to) return
+      const reach = Math.min(6, to - from)
+      const startDirection = before?.direction ?? unit(sub(side[from + reach], side[from]))
+      const endDirection: Point = after
+        ? [-after.direction[0], -after.direction[1]]
+        : unit(sub(side[to - reach], side[to]))
+      fitCubic(side, from, to, startDirection, endDirection, tolerance, segments)
+    }
+    let from = 0
+    let before: Run | undefined
+    for (const run of runs) {
+      // Elsewhere it ends a little earlier, which leaves room for a smooth transition.
+      const first = reachesStart(run) && isNear(side[0], run) ? 0 : run.first + RUN_END
+      const end = reachesEnd(run, side) && isNear(side[last], run) ? last : run.last - RUN_END
+      if (first > 0) side[first] = project(side[first], run)
+      if (end < last) side[end] = project(side[end], run)
+      curve(from, first, before, run)
+      segments.push([side[end]])
+      from = end
+      before = run
+    }
+    curve(from, last, before)
   })
-  return { start: corners[0].point, segments }
+  return { start: tips[0], segments }
 }

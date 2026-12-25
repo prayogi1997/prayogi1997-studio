@@ -154,6 +154,17 @@ function labelPixels(rgba: Uint8ClampedArray, palette: Rgb[]) {
   return labels
 }
 
+/** How much of `b` is in the mixture of `a` and `b` nearest to `color`, and its squared distance. */
+function mixtureOf(color: Rgb, a: Rgb, b: Rgb): [number, number] {
+  const length2 = distance2(a, b) || 1
+  let t = 0
+  for (let c = 0; c < 3; c++) t += ((color[c] - a[c]) * (b[c] - a[c])) / length2
+  t = Math.min(1, Math.max(0, t))
+  let error = 0
+  for (let c = 0; c < 3; c++) error += (a[c] + (b[c] - a[c]) * t - color[c]) ** 2
+  return [t, error]
+}
+
 /**
  * Gives every pixel on a blurred edge to one of the two colors that meet there.
  * Thin lines survive, because their color is not a mixture of their surroundings.
@@ -228,14 +239,7 @@ function sharpenEdges(
       if (around.length === 1 && distance2(colors[0], color) < 15 ** 2) bestLabel = around[0]
       for (let i = 0; i < around.length; i++) {
         for (let j = i + 1; j < around.length; j++) {
-          const a = colors[i]
-          const b = colors[j]
-          const length2 = distance2(a, b) || 1
-          let t = 0
-          for (let c = 0; c < 3; c++) t += ((color[c] - a[c]) * (b[c] - a[c])) / length2
-          t = Math.min(1, Math.max(0, t))
-          let error = 0
-          for (let c = 0; c < 3; c++) error += (a[c] + (b[c] - a[c]) * t - color[c]) ** 2
+          const [t, error] = mixtureOf(color, colors[i], colors[j])
           if (error < best) {
             best = error
             bestLabel = t < 0.5 ? around[i] : around[j]
@@ -297,6 +301,89 @@ function smoothOutlines(
     }
   }
   return result
+}
+
+/**
+ * Small pieces that look like a neighbor join it. They are leftovers of noise or blur, for
+ * example where a gradient does not fit perfectly, and would make its outline rough.
+ */
+function joinFragments(
+  colors: Uint8ClampedArray,
+  labels: Uint16Array,
+  isShadow: Uint8Array,
+  colorOf: (label: number, x: number, y: number) => Rgb,
+  width: number,
+  height: number,
+  blur: number,
+) {
+  const largest = width * height * 0.0005
+  const seen = new Uint8Array(labels.length)
+  const queue = new Int32Array(labels.length)
+  for (let first = 0; first < labels.length; first++) {
+    if (seen[first]) continue
+    const own = labels[first]
+    const neighbors = new Map<number, number>()
+    let end = 0
+    const visit = (p: number) => {
+      if (labels[p] !== own) neighbors.set(labels[p], (neighbors.get(labels[p]) ?? 0) + 1)
+      else if (!seen[p]) {
+        seen[p] = 1
+        queue[end++] = p
+      }
+    }
+    visit(first)
+    for (let i = 0; i < end; i++) {
+      const p = queue[i]
+      const x = p % width
+      if (x > 0) visit(p - 1)
+      if (x < width - 1) visit(p + 1)
+      if (p >= width) visit(p - width)
+      if (p < labels.length - width) visit(p + width)
+    }
+    if (end > largest || own === TRANSPARENT || isShadow[own]) continue
+    const errorOf = (label: number) => {
+      let sum = 0
+      for (let i = 0; i < end; i++) {
+        const p = queue[i]
+        const x = p % width
+        const color = colorOf(label, x, (p - x) / width)
+        let error = 0
+        for (let c = 0; c < 3; c++) error += (colors[p * 4 + c] - color[c]) ** 2
+        sum += Math.sqrt(error)
+      }
+      return sum / end
+    }
+    let best = own
+    let bestError = errorOf(own) + 14
+    for (const label of neighbors.keys()) {
+      if (label === TRANSPARENT || isShadow[label]) continue
+      const error = errorOf(label)
+      if (error < bestError) {
+        best = label
+        bestError = error
+      }
+    }
+    if (best !== own) {
+      for (let i = 0; i < end; i++) labels[queue[i]] = best
+      continue
+    }
+    // Or it is a piece of the blurred edge between two neighbors.
+    if (end > (blur * 4) ** 2 || neighbors.size < 2) continue
+    const [one, two] = [...neighbors].sort((a, b) => b[1] - a[1]).map(([label]) => label)
+    if ([one, two].some((label) => label === TRANSPARENT || isShadow[label])) continue
+    let sum = 0
+    const nearer: number[] = []
+    for (let i = 0; i < end; i++) {
+      const p = queue[i]
+      const x = p % width
+      const y = (p - x) / width
+      const color: Rgb = [colors[p * 4], colors[p * 4 + 1], colors[p * 4 + 2]]
+      const [t, error] = mixtureOf(color, colorOf(one, x, y), colorOf(two, x, y))
+      sum += Math.sqrt(error)
+      nearer.push(t < 0.5 ? one : two)
+    }
+    if (sum / end < errorOf(own) + 14) nearer.forEach((label, i) => (labels[queue[i]] = label))
+  }
 }
 
 /** Label that covers most of the picture's edge. */
@@ -469,6 +556,7 @@ export function flatten(
       { depth: 1, radius: 3, maxError: 45 },
     ]) {
       labels = sharpenEdges(rgba, labels, groupOf, isShadow, colorOf, width, height, reach)
+      joinFragments(rgba, labels, isShadow, colorOf, width, height, blur)
     }
   }
 
