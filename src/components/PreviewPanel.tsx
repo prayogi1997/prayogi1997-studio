@@ -1,11 +1,16 @@
 import { ArrowRight, FileCodeCorner, RotateCcw, Scan, SquarePlay } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { buildPreviewDocument } from '../lib/previewDocument'
 import { getDimensions } from '../lib/video'
+import { usePlaybackStore } from '../store/usePlaybackStore'
 import { useStudioStore } from '../store/useStudioStore'
 import { PreviewStage } from './PreviewStage'
 
 const TYPING_PAUSE_MS = 400
+const RESTART_DELAY_MS = 100
+
+/** The element that goes full screen. */
+export const STAGE_ID = 'preview-stage'
 
 const toolButton =
   'inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm transition-colors enabled:hover:bg-raised disabled:opacity-50 aria-pressed:border-cyan aria-pressed:text-cyan'
@@ -24,14 +29,14 @@ function SafeZone() {
 }
 
 export function PreviewPanel() {
-  const { aspectRatio, resolution, fps, background } = useStudioStore((s) => s.settings)
+  const { aspectRatio, resolution, fps, duration, background } = useStudioStore((s) => s.settings)
   const source = useStudioStore((s) => s.source)
   const { width, height } = getDimensions(resolution, aspectRatio)
   // The page is always laid out at 1080p, so 4K gets sharper instead of smaller.
   const page = getDimensions('1080p', aspectRatio)
   const [safeZone, setSafeZone] = useState(false)
 
-  // Each run mounts a fresh frame, which restarts the animation.
+  // Each run loads the page again.
   const [preview, setPreview] = useState(() => ({ html: buildPreviewDocument(source), run: 0 }))
   const [error, setError] = useState<{ run: number; message: string } | null>(null)
   const { html, run } = preview
@@ -45,6 +50,23 @@ export function PreviewPanel() {
     }, TYPING_PAUSE_MS)
     return () => clearTimeout(timer)
   }, [source])
+
+  // Start playing when there is something to play, and rewind when there is not.
+  useEffect(() => {
+    const { seek, setPlaying } = usePlaybackStore.getState()
+    seek(0)
+    setPlaying(!isEmpty)
+  }, [isEmpty])
+
+  // Short delay, so dragging backwards does not reload the page on every move.
+  const restartTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const handleRestart = useCallback(() => {
+    clearTimeout(restartTimer.current)
+    restartTimer.current = setTimeout(
+      () => setPreview((prev) => ({ ...prev, run: prev.run + 1 })),
+      RESTART_DELAY_MS,
+    )
+  }, [])
 
   const handleError = useCallback((message: string) => setError({ run, message }), [run])
 
@@ -64,7 +86,10 @@ export function PreviewPanel() {
           <button
             type="button"
             disabled={isEmpty}
-            onClick={() => setPreview((prev) => ({ ...prev, run: prev.run + 1 }))}
+            onClick={() => {
+              usePlaybackStore.getState().seek(0)
+              usePlaybackStore.getState().setPlaying(true)
+            }}
             className={toolButton}
           >
             <RotateCcw className="size-4" aria-hidden />
@@ -83,7 +108,7 @@ export function PreviewPanel() {
       </div>
 
       {/* The frame is the largest box of the output ratio that fits the stage. */}
-      <div className="@container-size grid min-h-0 flex-1 place-items-center">
+      <div id={STAGE_ID} className="@container-size grid min-h-0 flex-1 place-items-center">
         <div
           data-testid="preview-frame"
           className="relative grid place-items-center overflow-hidden rounded-lg bg-panel text-center ring-1 ring-line ring-inset"
@@ -106,12 +131,16 @@ export function PreviewPanel() {
             </div>
           ) : (
             <PreviewStage
-              key={run}
+              // Pages often measure themselves once, so a new shape needs a fresh load.
+              key={`${run} ${aspectRatio}`}
               html={html}
               width={page.width}
               height={page.height}
+              fps={fps}
+              duration={duration}
               transparent={background === 'transparent'}
               onError={handleError}
+              onRestart={handleRestart}
             />
           )}
           {safeZone && <SafeZone />}

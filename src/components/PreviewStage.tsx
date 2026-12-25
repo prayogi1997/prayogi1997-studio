@@ -1,17 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
-import { PREVIEW_ERROR } from '../lib/previewDocument'
+import { usePlaybackStore } from '../store/usePlaybackStore'
 
 interface PreviewStageProps {
   html: string
   /** Page size in CSS pixels. The stage scales it to fit its container. */
   width: number
   height: number
+  fps: number
+  duration: number
   transparent: boolean
   onError: (message: string) => void
+  /** The page cannot go back in time and has to be loaded again. */
+  onRestart: () => void
 }
 
 /** Runs the user's page in a sandbox that cannot reach this app or its storage. */
-export function PreviewStage({ html, width, height, transparent, onError }: PreviewStageProps) {
+export function PreviewStage({
+  html,
+  width,
+  height,
+  fps,
+  duration,
+  transparent,
+  onError,
+  onRestart,
+}: PreviewStageProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [scale, setScale] = useState(0)
@@ -28,13 +41,34 @@ export function PreviewStage({ html, width, height, transparent, onError }: Prev
   }, [width, height])
 
   useEffect(() => {
+    const { setReady } = usePlaybackStore.getState()
     function handleMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow) return
-      if (event.data?.type === PREVIEW_ERROR) onError(String(event.data.message))
+      if (event.data?.source !== 'preview') return
+      if (event.data.type === 'error') onError(String(event.data.message))
+      if (event.data.type === 'ready') setReady(true)
+      if (event.data.type === 'restart') {
+        setReady(false)
+        onRestart()
+      }
     }
     window.addEventListener('message', handleMessage)
     return () => window.removeEventListener('message', handleMessage)
-  }, [onError])
+  }, [onError, onRestart])
+
+  useEffect(() => () => usePlaybackStore.getState().setReady(false), [])
+
+  // Tell the page which frame to show.
+  useEffect(() => {
+    const total = duration * fps
+    function sendFrame({ time, isReady }: { time: number; isReady: boolean }) {
+      if (!isReady) return
+      const frame = Math.min(total - 1, Math.floor(time * fps + 0.001))
+      frameRef.current?.contentWindow?.postMessage({ type: 'seek', frame, fps, total }, '*')
+    }
+    sendFrame(usePlaybackStore.getState())
+    return usePlaybackStore.subscribe(sendFrame)
+  }, [fps, duration])
 
   return (
     <div ref={boxRef} className="absolute inset-0">

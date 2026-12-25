@@ -1,6 +1,10 @@
-import { Maximize, Play, Repeat, SkipBack, SkipForward } from 'lucide-react'
+import { Maximize, Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react'
+import { memo, useRef } from 'react'
+import { usePlaybackClock } from '../hooks/usePlaybackClock'
 import { formatTime } from '../lib/video'
+import { togglePlay, usePlaybackStore } from '../store/usePlaybackStore'
 import { useStudioStore } from '../store/useStudioStore'
+import { STAGE_ID } from './PreviewPanel'
 
 const iconButton =
   'grid size-9 shrink-0 place-items-center rounded-lg transition-colors enabled:hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45'
@@ -14,7 +18,7 @@ function getScale(duration: number) {
   return { major: 60, divisions: 12 }
 }
 
-function Ruler({ duration }: { duration: number }) {
+const Ruler = memo(function Ruler({ duration }: { duration: number }) {
   const { major, divisions } = getScale(duration)
   const ticks = Array.from({ length: Math.ceil((duration * divisions) / major) }, (_, i) => ({
     second: (i * major) / divisions,
@@ -48,11 +52,22 @@ function Ruler({ duration }: { duration: number }) {
       })}
     </div>
   )
-}
+})
 
 export function Timeline() {
   const { duration, fps } = useStudioStore((s) => s.settings)
-  const unavailable = 'Playback is not available yet'
+  const isEmpty = useStudioStore((s) => !Object.values(s.source).some((code) => code.trim()))
+  const { time, isPlaying, loop, seek, setPlaying, toggleLoop } = usePlaybackStore()
+  usePlaybackClock(duration, !isEmpty)
+
+  const resumeAfterDrag = useRef(false)
+  const totalFrames = duration * fps
+  const position = Math.min(1, time / duration) * 100
+
+  function handleDragEnd() {
+    if (resumeAfterDrag.current && usePlaybackStore.getState().time < duration) setPlaying(true)
+    resumeAfterDrag.current = false
+  }
 
   return (
     <section
@@ -62,62 +77,109 @@ export function Timeline() {
       <div className="flex items-center gap-3">
         <button
           type="button"
-          disabled
-          aria-label="Play"
-          title={unavailable}
+          disabled={isEmpty}
+          aria-label={isPlaying ? 'Pause' : 'Play'}
+          title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
+          onClick={() => togglePlay(duration)}
           className="grid size-14 shrink-0 place-items-center rounded-xl bg-raised transition-colors enabled:hover:bg-line disabled:cursor-not-allowed disabled:text-muted"
         >
-          <Play className="size-6 fill-current" aria-hidden />
+          {isPlaying ? (
+            <Pause className="size-6 fill-current" aria-hidden />
+          ) : (
+            <Play className="size-6 fill-current" aria-hidden />
+          )}
         </button>
         <div>
           <div className="-ml-2 flex">
-            <button type="button" disabled aria-label="Go to start" title={unavailable} className={iconButton}>
+            <button
+              type="button"
+              disabled={isEmpty}
+              aria-label="Go to start"
+              title="Go to start"
+              onClick={() => seek(0)}
+              className={iconButton}
+            >
               <SkipBack className="size-4 fill-current" aria-hidden />
             </button>
-            <button type="button" disabled aria-label="Go to end" title={unavailable} className={iconButton}>
+            <button
+              type="button"
+              disabled={isEmpty}
+              aria-label="Go to end"
+              title="Go to end"
+              onClick={() => {
+                setPlaying(false)
+                seek(duration)
+              }}
+              className={iconButton}
+            >
               <SkipForward className="size-4 fill-current" aria-hidden />
             </button>
-            <button type="button" disabled aria-label="Loop" title={unavailable} className={iconButton}>
+            <button
+              type="button"
+              disabled={isEmpty}
+              aria-label="Loop"
+              title="Loop"
+              aria-pressed={loop}
+              onClick={toggleLoop}
+              className={`${iconButton} aria-pressed:text-cyan`}
+            >
               <Repeat className="size-4" aria-hidden />
             </button>
           </div>
           <p data-testid="time" className="text-[15px] leading-5 whitespace-nowrap tabular-nums">
-            {formatTime(0)} / {formatTime(duration)}
+            {formatTime(time)} / {formatTime(duration)}
           </p>
         </div>
       </div>
 
-      <div className="relative order-last h-14 w-full lg:order-none lg:w-auto lg:flex-1">
+      <div className="relative order-last h-14 w-full rounded has-focus-visible:outline-2 has-focus-visible:outline-offset-8 has-focus-visible:outline-cyan lg:order-none lg:w-auto lg:flex-1">
         <Ruler duration={duration} />
         <div
           className="absolute inset-x-0 bottom-0 h-5 rounded border border-violet/60 bg-linear-to-r from-cyan/35 to-violet/45"
           aria-hidden
         />
-        {/* Playhead */}
-        <div className="absolute -bottom-1 left-0 h-9 w-0.5 -translate-x-px bg-playhead" aria-hidden>
+        <div
+          data-testid="playhead"
+          className="absolute -bottom-1 h-9 w-0.5 -translate-x-px bg-playhead"
+          style={{ left: `${position}%` }}
+          aria-hidden
+        >
           <span className="absolute -top-1 -left-1 size-2.5 rounded-xs bg-playhead" />
         </div>
+        {/* Invisible slider. It sticks out by half a thumb (8px), so the pointer meets the playhead. */}
         <input
           type="range"
-          disabled
+          disabled={isEmpty}
           aria-label="Timeline"
+          aria-valuetext={`${formatTime(time)} of ${formatTime(duration)}`}
           min={0}
-          max={duration}
-          value={0}
-          readOnly
-          className="absolute inset-0 size-full opacity-0"
+          max={totalFrames}
+          value={Math.round(time * fps)}
+          onChange={(event) => seek(Number(event.target.value) / fps)}
+          onPointerDown={() => {
+            resumeAfterDrag.current = isPlaying
+            setPlaying(false)
+          }}
+          onPointerUp={handleDragEnd}
+          onPointerCancel={handleDragEnd}
+          className="absolute inset-y-0 -left-2 h-full w-[calc(100%+16px)] cursor-pointer opacity-0 disabled:cursor-not-allowed"
         />
       </div>
 
       <div className="ml-auto flex items-center gap-3 lg:ml-0">
         <span className="hidden text-sm whitespace-nowrap text-muted tabular-nums sm:inline">
-          {duration * fps} frames
+          {totalFrames} frames
         </span>
         <button
           type="button"
-          disabled
+          disabled={isEmpty}
           aria-label="Full screen"
-          title="Full screen is not available yet"
+          title="Full screen (Esc to leave)"
+          onClick={(event) => {
+            // Otherwise Space would press this button again instead of playing.
+            event.currentTarget.blur()
+            void document.getElementById(STAGE_ID)?.requestFullscreen()
+          }}
           className={iconButton}
         >
           <Maximize className="size-[18px]" aria-hidden />
