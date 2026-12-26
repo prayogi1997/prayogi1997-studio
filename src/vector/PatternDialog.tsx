@@ -1,9 +1,9 @@
-import { Download, Shuffle } from 'lucide-react'
+import { Shuffle } from 'lucide-react'
 import { type ReactNode, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { Segmented } from '../components/Segmented'
 import { t, tr } from '../lib/i18n'
-import { saveVector } from './download'
+import { DownloadButtons } from './DownloadButtons'
 import { applyEdits } from './edits'
 import { DEFAULT_PATTERN, makePattern, type PatternOptions } from './pattern'
 import { useImages } from './SheetDialog'
@@ -134,19 +134,7 @@ export function PatternDialog({ picture, onClose }: { picture: Picture; onClose:
               <Shuffle className="size-4" aria-hidden />
               {t('Shuffle')}
             </button>
-            {(['eps', 'svg'] as const).map((format) => (
-              <button
-                key={format}
-                type="button"
-                disabled={!files.length}
-                aria-label={t('Download {name}', { name: `pattern ${format.toUpperCase()}` })}
-                onClick={() => saveVector({ ...files[0], name }, format)}
-                className={button}
-              >
-                <Download className="size-4 text-emerald-300" aria-hidden />
-                {format.toUpperCase()}
-              </button>
-            ))}
+            <DownloadButtons label="pattern " file={files[0] && { ...files[0], name }} />
           </div>
           {!files.length && (
             <p role="alert" className="text-sm text-amber-300">

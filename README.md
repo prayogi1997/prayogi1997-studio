@@ -3,7 +3,7 @@
 Dua aplikasi dan satu halaman paket upload dalam satu menu utama. Semua proses berjalan di perangkat Anda sendiri, baik komputer maupun HP.
 
 - **Html to Video Motion**: ubah animasi HTML atau kode `draw(...)` menjadi video MP4 atau MOV.
-- **Image to Vector**: ubah gambar PNG atau JPG menjadi vektor EPS dan SVG, banyak sekaligus.
+- **Image to Vector**: ubah gambar PNG atau JPG menjadi vektor EPS dan SVG, banyak sekaligus. Hasilnya juga bisa diunduh sebagai PNG dan JPG.
 - **Paket Upload**: beri judul dan keyword pada hasilnya, lalu unduh satu ZIP untuk situs stok.
 
 Ikon rumah di kiri atas kembali ke menu utama. Tombol **ID** dan **EN** mengganti bahasa, dan pilihannya diingat.
@@ -75,7 +75,9 @@ Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus. Tand
 1. Buka **Image to Vector**, lalu pilih atau seret gambar ke halaman. Bisa banyak sekaligus.
 2. Geser garis merah untuk membandingkan vektor dengan gambar asli. **Tampilkan garis** menampilkan garis vektornya, dan **200%** atau **400%** memperbesar (seret untuk menggeser).
 3. Atur hasilnya di kanan. Perubahan langsung berlaku untuk semua gambar.
-4. Klik **EPS** atau **SVG** untuk satu gambar, atau **Unduh semua (ZIP)** untuk semuanya.
+4. Klik **EPS**, **SVG**, **PNG**, atau **JPG** untuk satu gambar, atau **Unduh semua (ZIP)** untuk semuanya. Centang **Sertakan PNG dan JPG** kalau ZIP-nya juga perlu berisi gambar biasa.
+
+PNG dan JPG berukuran 16 megapiksel. PNG bisa transparan kalau latarnya dihapus, sedangkan di JPG bagian itu menjadi putih.
 
 | Pengaturan | Gunanya |
 |---|---|
@@ -103,7 +105,7 @@ Edit dulu setelah pengaturan hasil vektor pas. Kalau pengaturannya diubah lagi, 
 
 ### Pisahkan jadi set
 
-Untuk satu gambar berisi banyak ikon. Setiap objek menjadi file EPS dan SVG sendiri tanpa latar. Kalau satu ikon terpecah, pilih jarak **Besar**. Kalau beberapa ikon menyatu, pilih **Kecil**.
+Untuk satu gambar berisi banyak ikon. Setiap objek menjadi file sendiri tanpa latar. Kalau satu ikon terpecah, pilih jarak **Besar**. Kalau beberapa ikon menyatu, pilih **Kecil**.
 
 ### Pattern tanpa sambungan
 

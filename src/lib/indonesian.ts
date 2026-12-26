@@ -8,7 +8,7 @@ export const INDONESIAN = {
   'MP4 and MOV, also with a transparent background': 'MP4 dan MOV, bisa berlatar transparan',
   'Turn logos and illustrations into clean vector shapes.':
     'Ubah logo dan ilustrasi menjadi bentuk vektor yang rapi.',
-  'EPS and SVG, many pictures at once': 'EPS dan SVG, banyak gambar sekaligus',
+  'EPS, SVG, PNG and JPG, many pictures at once': 'EPS, SVG, PNG, dan JPG, banyak gambar sekaligus',
   'Everything runs on this device. Your files are not uploaded anywhere.':
     'Semuanya diproses di perangkat ini. File Anda tidak diunggah ke mana pun.',
   'Everything runs on this computer. Your files are not uploaded anywhere.':
@@ -367,7 +367,8 @@ export const INDONESIAN = {
     'Setiap objek di gambar menjadi file sendiri, tanpa latar. Hilangkan centang pada yang tidak diperlukan.',
   'Join parts that are this far apart': 'Gabungkan bagian yang berjarak',
   'As the drawing': 'Mengikuti objek',
-  'Download {n} files (ZIP)': 'Unduh {n} file (ZIP)',
+  'Download {n} drawings (ZIP)': 'Unduh {n} objek (ZIP)',
+  'With PNG and JPG': 'Sertakan PNG dan JPG',
   'No drawings were found on the background.': 'Tidak ada objek yang ditemukan di atas latar.',
   Drawings: 'Objek',
   'Drawing {n}': 'Objek {n}',

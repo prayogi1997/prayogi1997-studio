@@ -17,7 +17,7 @@ Tidak perlu memasang program lain.
 
 CARA MEMBUAT VEKTOR
 1. Pilih "Image to Vector" di menu utama, lalu masukkan gambar PNG atau JPG.
-2. Bandingkan hasilnya, lalu unduh sebagai EPS atau SVG.
+2. Bandingkan hasilnya, lalu unduh sebagai EPS, SVG, PNG, atau JPG.
    Warna dan bentuk bisa diubah di "Edit gambar".
 
 CARA MEMBUAT VIDEO

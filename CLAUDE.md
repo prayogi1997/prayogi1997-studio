@@ -11,7 +11,7 @@ Panduan untuk Claude yang melanjutkan proyek ini. Cara pakai aplikasi ada di `RE
 
 ## Status
 
-- Tahap 1 sampai 6 selesai, 110 tes lulus (26 Desember 2026). Berikutnya Tahap 7, yang belum direncanakan.
+- Tahap 1 sampai 6 selesai, 111 tes lulus (26 Desember 2026). Berikutnya Tahap 7, yang belum direncanakan.
 - ZIP di folder `release/` masih versi sebelum Tahap 1. Pemilik meminta ZIP baru dibuat setelah semua tahap selesai, lalu ia sendiri yang mengunggahnya ke Cloudflare.
 - Belum diuji: render latar belakang dan font di tablet Android sungguhan, serta iPhone.
 

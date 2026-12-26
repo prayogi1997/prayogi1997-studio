@@ -1,8 +1,9 @@
-import { Clapperboard, Download, FolderDown, History, ImagePlus, LoaderCircle, Spline, TriangleAlert, X } from 'lucide-react'
+import { Clapperboard, FolderDown, History, ImagePlus, LoaderCircle, Spline, TriangleAlert, X } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, useRef, useState } from 'react'
 import { AppHeader, headerButton } from '../components/AppHeader'
 import { CompareView } from './CompareView'
-import { downloadAll, downloadPicture } from './download'
+import { downloadAll } from './download'
+import { DownloadButtons, PicturesSwitch } from './DownloadButtons'
 import {
   addFiles,
   type Picture,
@@ -102,19 +103,7 @@ function Viewer({ picture }: { picture: Picture }) {
             <Clapperboard className="size-4 text-cyan" aria-hidden />
             {t('Animate')}
           </button>
-          {(['eps', 'svg'] as const).map((format) => (
-            <button
-              key={format}
-              type="button"
-              aria-label={t('Download {name}', { name: format.toUpperCase() })}
-              disabled={status !== 'done'}
-              onClick={() => downloadPicture(picture, format)}
-              className={toolButton}
-            >
-              <Download className="size-4 text-emerald-300" aria-hidden />
-              {format.toUpperCase()}
-            </button>
-          ))}
+          <DownloadButtons key={picture.id} file={status === 'done' && result ? { ...result, name } : undefined} />
         </div>
       </div>
       {(error || animateError) && (
@@ -185,6 +174,18 @@ export default function VectorApp() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isOver, setIsOver] = useState(false)
   const [notice, setNotice] = useState('')
+  const [isPacking, setIsPacking] = useState(false)
+
+  async function downloadZip() {
+    setIsPacking(true)
+    setNotice('')
+    try {
+      await downloadAll(pictures, useVectorStore.getState().withPictures)
+    } catch {
+      setNotice(t('The ZIP file could not be made.'))
+    }
+    setIsPacking(false)
+  }
 
   function add(files: FileList | null) {
     if (!files?.length) return
@@ -213,15 +214,18 @@ export default function VectorApp() {
       onDrop={handleDrop}
     >
       <AppHeader title="Prayogi1997 Image to Vector">
+        {pictures.length > 0 && <PicturesSwitch />}
         <button
           type="button"
-          disabled={done === 0 || isBusy}
-          onClick={() =>
-            downloadAll(pictures).catch(() => setNotice(t('The ZIP file could not be made.')))
-          }
+          disabled={done === 0 || isBusy || isPacking}
+          onClick={() => void downloadZip()}
           className={`${headerButton} bg-emerald-400 text-emerald-950 enabled:hover:bg-emerald-300`}
         >
-          <FolderDown className="size-4" aria-hidden />
+          {isPacking ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <FolderDown className="size-4" aria-hidden />
+          )}
           {isBusy ? t('Tracing, {done} of {total} done', { done, total: pictures.length }) : t('Download all (ZIP)')}
         </button>
       </AppHeader>

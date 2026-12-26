@@ -35,10 +35,12 @@ interface VectorState {
   isEditing: boolean
   /** Numbers of the selected shapes. */
   chosen: number[]
+  /** Put PNG and JPG files in a ZIP, too. */
+  withPictures: boolean
 }
 
 export const useVectorStore = create<VectorState>()(
-  persist((): VectorState => ({ pictures: [], selectedId: null, options: DEFAULT_OPTIONS, isEditing: false, chosen: [] }), {
+  persist((): VectorState => ({ pictures: [], selectedId: null, options: DEFAULT_OPTIONS, isEditing: false, chosen: [], withPictures: false }), {
     name: 'image-to-vector',
     partialize: ({ options }) => ({ options }) as VectorState,
     merge: (saved, current) => ({

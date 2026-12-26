@@ -1,33 +1,52 @@
-import { zip } from 'fflate'
+import { zip, type Zippable } from 'fflate'
 import { saveFile } from '../lib/saveFile'
+import { toPicture } from '../lib/stills'
+import type { VectorFile } from './exportVector'
 import type { Picture } from './useVectorStore'
 
-interface VectorOutput {
-  name: string
-  svg: string
-  eps: string
+export type VectorOutput = Pick<VectorFile, 'svg' | 'eps' | 'width' | 'height'> & { name: string }
+
+export const FORMATS = ['eps', 'svg', 'png', 'jpg'] as const
+export type Format = (typeof FORMATS)[number]
+
+/** The vector as pixels, in the size of its artboard. Only a PNG can be see-through. */
+export async function drawVector({ svg, width, height }: Omit<VectorOutput, 'name' | 'eps'>, type: 'png' | 'jpg') {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    return await toPicture(image, width, height, type)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
-export const saveVector = (file: VectorOutput, format: 'svg' | 'eps') =>
-  saveFile(
-    file[format],
-    `${file.name}.${format}`,
-    format === 'svg' ? 'image/svg+xml' : 'application/postscript',
-  )
-
-export function downloadPicture({ name, result }: Picture, format: 'svg' | 'eps') {
-  if (result) saveVector({ name, ...result }, format)
+export async function saveVector(file: VectorOutput, format: Format) {
+  const name = `${file.name}.${format}`
+  if (format === 'svg') saveFile(file.svg, name, 'image/svg+xml')
+  else if (format === 'eps') saveFile(file.eps, name, 'application/postscript')
+  else {
+    const picture = await drawVector(file, format)
+    saveFile(picture, name, picture.type)
+  }
 }
 
 /** One ZIP with a folder for each format. */
-export function downloadFiles(outputs: VectorOutput[], zipName: string) {
+export async function downloadFiles(outputs: VectorOutput[], zipName: string, withPictures: boolean) {
   const encoder = new TextEncoder()
-  const files: Record<string, Uint8Array> = {}
-  for (const { name, eps, svg } of outputs) {
-    let unique = name
-    for (let i = 2; `EPS/${unique}.eps` in files; i++) unique = `${name}-${i}`
-    files[`EPS/${unique}.eps`] = encoder.encode(eps)
-    files[`SVG/${unique}.svg`] = encoder.encode(svg)
+  const files: Zippable = {}
+  for (const output of outputs) {
+    let unique = output.name
+    for (let i = 2; `EPS/${unique}.eps` in files; i++) unique = `${output.name}-${i}`
+    files[`EPS/${unique}.eps`] = encoder.encode(output.eps)
+    files[`SVG/${unique}.svg`] = encoder.encode(output.svg)
+    if (!withPictures) continue
+    for (const type of ['png', 'jpg'] as const) {
+      const picture = await drawVector(output, type)
+      // These are compressed already.
+      files[`${type.toUpperCase()}/${unique}.${type}`] = [new Uint8Array(await picture.arrayBuffer()), { level: 0 }]
+    }
   }
   return new Promise<void>((resolve, reject) => {
     zip(files, (error, data) => {
@@ -38,5 +57,9 @@ export function downloadFiles(outputs: VectorOutput[], zipName: string) {
   })
 }
 
-export const downloadAll = (pictures: Picture[]) =>
-  downloadFiles(pictures.flatMap(({ name, result }) => (result ? [{ name, ...result }] : [])), 'vectors.zip')
+export const downloadAll = (pictures: Picture[], withPictures: boolean) =>
+  downloadFiles(
+    pictures.flatMap(({ name, result }) => (result ? [{ ...result, name }] : [])),
+    'vectors.zip',
+    withPictures,
+  )

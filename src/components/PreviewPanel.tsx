@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CodeError } from '../lib/errorReport'
 import { buildPreviewDocument, findCodeLine } from '../lib/previewDocument'
 import { saveFile } from '../lib/saveFile'
-import { takeStills, toJpg } from '../lib/stills'
+import { takeStills, toPicture } from '../lib/stills'
 import { getDimensions } from '../lib/video'
 import { usePlaybackStore } from '../store/usePlaybackStore'
 import { getVideoName, useStudioStore } from '../store/useStudioStore'
@@ -50,7 +50,7 @@ function SaveFrame() {
       let file = still
       if (type === 'jpg') {
         const bitmap = await createImageBitmap(still)
-        file = await toJpg(bitmap, bitmap.width, bitmap.height)
+        file = await toPicture(bitmap, bitmap.width, bitmap.height, 'jpg')
         bitmap.close()
       }
       const name = (getVideoName() ?? 'video').replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').trim()

@@ -141,7 +141,7 @@ test('a sheet becomes a set of files', async ({ page }) => {
   await expect(drawings).toHaveCount(4)
   await page.getByLabel('Drawing 3').uncheck()
   await page.getByLabel('Name').fill('shape')
-  const { name, content } = await download(page, 'Download 3 files (ZIP)')
+  const { name, content } = await download(page, 'Download 3 drawings (ZIP)')
   expect(name).toBe('shape-set.zip')
   const files = unzipSync(content)
   expect(Object.keys(files).sort()).toEqual([
@@ -192,4 +192,47 @@ test('a pattern repeats without a seam', async ({ page }) => {
   await page.getByRole('button', { name: 'Shuffle' }).click()
   await page.waitForTimeout(600)
   expect((await download(page, 'Download pattern SVG')).content.toString()).not.toBe(svg)
+})
+
+/** Size and corner of a PNG or JPG file, and the type it really has. */
+const readPicture = (page: Page, content: Uint8Array) =>
+  page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
+    const bitmap = await createImageBitmap(new Blob([bytes]))
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(bitmap, 0, 0)
+    const read = (x: number, y: number) => [...ctx.getImageData(x * bitmap.width, y * bitmap.height, 1, 1).data]
+    const type = bytes[0] === 0x89 ? 'png' : bytes[0] === 0xff ? 'jpg' : '?'
+    return { type, size: [bitmap.width, bitmap.height], corner: read(0.01, 0.01), blue: read(0.73, 0.25) }
+  }, Buffer.from(content).toString('base64'))
+
+test('downloads PNG with transparency and JPG with white, also in a ZIP', async ({ page }) => {
+  await addSheet(page)
+  await page.getByRole('tab', { name: 'Vector output' }).click()
+  await page.getByRole('radio', { name: 'Remove outside' }).check()
+  await expect(page.getByRole('button', { name: 'Download PNG' })).toBeEnabled({ timeout: 30_000 })
+  await page.getByRole('tab', { name: 'Edit picture' }).click()
+  await expect(colors(page)).toHaveCount(5, { timeout: 30_000 })
+  // The files hold the edited picture.
+  await page.getByLabel('Change #2040c0').fill('#00ff00')
+  await page.waitForTimeout(400)
+  for (const [type, corner] of [['png', [0, 0, 0, 0]], ['jpg', [255, 255, 255, 255]]] as const) {
+    const { name, content } = await download(page, `Download ${type.toUpperCase()}`)
+    expect(name).toBe(`sheet.${type}`)
+    const picture = await readPicture(page, content)
+    expect(picture).toMatchObject({ type, size: [4000, 4000], corner: [...corner] })
+    expect(picture.blue[1]).toBeGreaterThan(250)
+    expect(picture.blue[2]).toBeLessThan(5)
+  }
+  const small = unzipSync((await download(page, 'Download all (ZIP)')).content)
+  expect(Object.keys(small)).toEqual(['EPS/sheet.eps', 'SVG/sheet.svg'])
+  await page.getByLabel('With PNG and JPG').check()
+  const large = unzipSync((await download(page, 'Download all (ZIP)')).content)
+  expect(Object.keys(large)).toEqual(['EPS/sheet.eps', 'SVG/sheet.svg', 'PNG/sheet.png', 'JPG/sheet.jpg'])
+  expect((await readPicture(page, large['PNG/sheet.png'])).corner[3]).toBe(0)
+
+  await page.getByRole('button', { name: 'Seamless pattern' }).click()
+  const pattern = await readPicture(page, (await download(page, 'Download pattern PNG')).content)
+  expect(pattern).toMatchObject({ type: 'png', size: [4000, 4000], corner: [255, 255, 255, 255] })
 })

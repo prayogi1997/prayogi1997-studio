@@ -1,13 +1,14 @@
-import { FolderDown } from 'lucide-react'
+import { FolderDown, LoaderCircle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { Segmented } from '../components/Segmented'
 import { t } from '../lib/i18n'
 import { downloadFiles } from './download'
+import { PicturesSwitch } from './DownloadButtons'
 import { applyEdits } from './edits'
 import type { Artboard } from './options'
 import { exportDrawing, findDrawings } from './splitSheet'
-import type { Picture } from './useVectorStore'
+import { type Picture, useVectorStore } from './useVectorStore'
 
 const GAPS = [
   { value: 0.004, label: 'Small' },
@@ -52,6 +53,18 @@ export function SheetDialog({ picture, onClose }: { picture: Picture; onClose: (
     .map((file, i) => ({ ...file, name: `${base}-${String(i + 1).padStart(2, '0')}` }))
     .filter((_, i) => !left.has(i))
 
+  const [isPacking, setIsPacking] = useState(false)
+  async function download() {
+    setIsPacking(true)
+    setError('')
+    try {
+      await downloadFiles(named, `${base}-set.zip`, useVectorStore.getState().withPictures)
+    } catch {
+      setError(t('The ZIP file could not be made.'))
+    }
+    setIsPacking(false)
+  }
+
   return (
     <Dialog ref={ref} title={t('Split into a set')} onClose={onClose}>
       <p className="mb-4 max-w-2xl text-sm text-muted">
@@ -83,14 +96,15 @@ export function SheetDialog({ picture, onClose }: { picture: Picture; onClose: (
             className="h-9 rounded-lg border border-line bg-inset px-3 text-ink pointer-coarse:h-11 pointer-coarse:text-base"
           />
         </label>
+        <PicturesSwitch />
         <button
           type="button"
-          disabled={!named.length}
-          onClick={() => downloadFiles(named, `${base}-set.zip`).catch(() => setError(t('The ZIP file could not be made.')))}
+          disabled={!named.length || isPacking}
+          onClick={() => void download()}
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-400 px-4 font-semibold text-emerald-950 transition enabled:hover:bg-emerald-300 disabled:opacity-50 pointer-coarse:h-11"
         >
-          <FolderDown className="size-4" aria-hidden />
-          {t('Download {n} files (ZIP)', { n: named.length })}
+          {isPacking ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <FolderDown className="size-4" aria-hidden />}
+          {t('Download {n} drawings (ZIP)', { n: named.length })}
         </button>
       </div>
       {error && <p role="alert" className="mb-4 text-sm text-amber-300">{error}</p>}

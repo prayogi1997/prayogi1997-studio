@@ -41,16 +41,25 @@ export async function readStill(still: Blob, width: number, height?: number) {
 }
 
 /** A JPG has no transparency, so that becomes white. */
-export async function toJpg(picture: ImageBitmap | HTMLImageElement, width: number, height: number) {
+export async function toPicture(
+  picture: ImageBitmap | HTMLImageElement,
+  width: number,
+  height: number,
+  type: 'png' | 'jpg',
+) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext('2d')!
-  context.fillStyle = '#ffffff'
-  context.fillRect(0, 0, width, height)
+  if (type === 'jpg') {
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, width, height)
+  }
   context.imageSmoothingQuality = 'high'
   context.drawImage(picture, 0, 0, width, height)
-  const file = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95))
+  const file = await new Promise<Blob | null>((resolve) => 
+    canvas.toBlob(resolve, type === 'jpg' ? 'image/jpeg' : 'image/png', 0.95),
+  )
   canvas.width = 0 // gives the memory back right away
   if (!file) throw new Error('The picture could not be made.')
   return file

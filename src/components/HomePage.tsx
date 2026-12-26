@@ -114,7 +114,7 @@ export function HomePage() {
           href="#/vector"
           name="Image to Vector"
           description={t('Turn logos and illustrations into clean vector shapes.')}
-          output={t('EPS and SVG, many pictures at once')}
+          output={t('EPS, SVG, PNG and JPG, many pictures at once')}
         >
           <VectorPicture />
         </AppCard>
