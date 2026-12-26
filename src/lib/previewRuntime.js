@@ -17,14 +17,20 @@
   // Pages that schedule their own work carry state, so they can only move forward.
   let stateful = false
 
-  const send = (type, message) => parent.postMessage({ source: 'preview', type, message }, '*')
+  const send = (type, message, lines) =>
+    parent.postMessage({ source: 'preview', type, message, lines }, '*')
 
   let lastError
-  const sendError = (message) => {
-    if (message && message !== lastError) send('error', (lastError = message))
+  /** Lines of this page, from where the error happened outwards. The app finds the user's line. */
+  const readLines = (error, line) => {
+    const stack = [...String(error?.stack ?? '').matchAll(/:(\d+):\d+\)?$/gm)].map(([, n]) => +n)
+    return line ? [...stack, line] : stack
   }
-  addEventListener('error', (e) => sendError(e.message))
-  addEventListener('unhandledrejection', (e) => sendError(String(e.reason)))
+  const sendError = (message, lines) => {
+    if (message && message !== lastError) send('error', (lastError = message), lines)
+  }
+  addEventListener('error', (e) => sendError(e.message, readLines(e.error, e.lineno)))
+  addEventListener('unhandledrejection', (e) => sendError(String(e.reason), readLines(e.reason)))
 
   const call = (callback, ...args) => {
     try {

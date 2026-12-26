@@ -78,7 +78,7 @@ test('a template becomes an MP4 on a green screen, without a render service', as
   await page.getByRole('radio', { name: '30', exact: true }).check()
   await render(page)
   const { name, path } = await download(page)
-  expect(name).toMatch(/^video-1920x1080-.*\.mp4$/)
+  expect(name).toMatch(/^subscribe-button-1920x1080-.*\.mp4$/)
   const { frames, fps, different, ...video } = describe(path)
   expect(video).toEqual({ codec: 'h264', size: '1920x1080' })
   expect(frames).toBe(2 * fps)
@@ -200,6 +200,20 @@ test('pasting replaces the code, which can be undone, and everything fits the sc
     await page.setViewportSize({ width, height: 800 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
+})
+
+test('an error can be found in the text box of a phone', async ({ page }) => {
+  await openWith(page, `<script>\n${'let a\n'.replace('let a', '//').repeat(80)}gone()\n</script>`, {})
+  await expect(page.getByText('Error in your code, line 82:')).toBeVisible()
+  await page.getByRole('button', { name: 'Show line' }).tap()
+  const box = page.getByRole('textbox', { name: 'Code', exact: true })
+  await expect(box).toBeFocused()
+  const selected = await box.evaluate((area: HTMLTextAreaElement) => ({
+    text: area.value.slice(area.selectionStart, area.selectionEnd),
+    top: area.scrollTop,
+  }))
+  expect(selected.text).toBe('gone()')
+  expect(selected.top).toBeGreaterThan(1000)
 })
 
 test('saved videos get a picture', async ({ page }) => {

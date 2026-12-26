@@ -47,6 +47,45 @@ export const INDONESIAN = {
   Cancel: 'Batal',
   'Cancel {name}': 'Batalkan {name}',
 
+  // Name, project files and earlier versions
+  Project: 'Proyek',
+  'File name': 'Nama file',
+  'File name of the video. Size and speed are added by themselves.':
+    'Nama file video. Ukuran dan FPS ditambahkan otomatis.',
+  'Save project file': 'Simpan file proyek',
+  Open: 'Buka',
+  'Open project file': 'Buka file proyek',
+  'Project file': 'File proyek',
+  'This is not a project file of this app. Choose a file that ends in .motion.json.':
+    'Ini bukan file proyek aplikasi ini. Pilih file yang berakhiran .motion.json.',
+  History: 'Riwayat',
+  'Your code is saved here by itself while you work. The newest 30 versions stay in this browser.':
+    'Kode Anda tersimpan otomatis di sini selama bekerja. 30 versi terbaru disimpan di browser ini.',
+  'No earlier versions yet.': 'Belum ada versi sebelumnya.',
+  '{n} lines': '{n} baris',
+  Restore: 'Pulihkan',
+
+  // Export presets
+  'Export preset': 'Preset ekspor',
+  'Own settings': 'Pengaturan sendiri',
+  'Your presets': 'Preset Anda',
+  'Name of the preset': 'Nama preset',
+  'Save preset': 'Simpan preset',
+
+  // Errors in the code
+  'Error in your code, line {line}: {error}': 'Error di kode Anda, baris {line}: {error}',
+  'Show line': 'Tampilkan baris',
+  'Copy for Claude': 'Salin untuk Claude',
+  Copied: 'Tersalin',
+  'The browser blocked clipboard access.': 'Browser memblokir akses clipboard.',
+  'Line {line}': 'Baris {line}',
+  'My animation code gives an error. Please repair it and send me the complete code.':
+    'Kode animasi saya error. Tolong perbaiki, lalu kirim kode lengkapnya.',
+  'Page: {width} × {height}, {fps} FPS, {duration} seconds.':
+    'Halaman: {width} × {height}, {fps} FPS, {duration} detik.',
+  'The code must be a complete HTML page, or a function draw(svg, width, height, frame, progress) or draw(ctx, time, w, h). No files from the internet.':
+    'Kodenya harus berupa halaman HTML lengkap, atau fungsi draw(svg, width, height, frame, progress) atau draw(ctx, time, w, h). Jangan memakai file dari internet.',
+
   // Preview and timeline
   'Live preview': 'Preview',
   Replay: 'Ulangi',

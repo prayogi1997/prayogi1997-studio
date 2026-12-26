@@ -19,7 +19,7 @@ async function render(page: Page, code: string, settings: Partial<VideoSettings>
   return renderAndDownload(page)
 }
 
-async function renderAndDownload(page: Page) {
+async function renderAndDownload(page: Page, name?: string) {
   await page.getByRole('button', { name: 'Render video' }).click()
   await expect(page.getByRole('button', { name: 'Add to queue' })).toBeVisible()
   await expect(page.getByText(/Your video is ready|could not be rendered/)).toBeVisible({
@@ -27,7 +27,7 @@ async function renderAndDownload(page: Page) {
   })
   await expect(page.getByText('Your video is ready')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Download' })).toBeEnabled()
-  return downloadFirst(page)
+  return downloadFirst(page, name)
 }
 
 async function downloadFirst(page: Page, name = 'Untitled video') {
@@ -130,8 +130,8 @@ test('a template renders with real transparency', async ({ page }) => {
   const duration = page.getByLabel(/Custom duration/)
   await duration.fill('1')
   await duration.press('Enter')
-  const file = await renderAndDownload(page)
-  expect(file).toBeTruthy()
+  const file = await renderAndDownload(page, 'Subscribe button')
+  expect(file).toMatch(/subscribe-button-1920x1080-/)
   // Halfway: nothing in the corner, the dark button in the middle.
   expect(pixel(file, 15, 40, 40)[3]).toBe(0)
   expectColor(pixel(file, 15, 960, 455), [31, 42, 68, 255])

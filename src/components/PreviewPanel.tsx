@@ -1,9 +1,11 @@
 import { ArrowRight, FileCodeCorner, RotateCcw, Scan, SquarePlay } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { buildPreviewDocument } from '../lib/previewDocument'
+import type { CodeError } from '../lib/errorReport'
+import { buildPreviewDocument, findCodeLine } from '../lib/previewDocument'
 import { getDimensions } from '../lib/video'
 import { usePlaybackStore } from '../store/usePlaybackStore'
 import { useStudioStore } from '../store/useStudioStore'
+import { CodeErrorMessage } from './CodeErrorMessage'
 import { PreviewStage } from './PreviewStage'
 import { t } from '../lib/i18n'
 
@@ -38,16 +40,16 @@ export function PreviewPanel() {
   const [safeZone, setSafeZone] = useState(false)
 
   // Each run loads the page again.
-  const [preview, setPreview] = useState(() => ({ html: buildPreviewDocument(code), run: 0 }))
-  const [error, setError] = useState<{ run: number; message: string } | null>(null)
+  const [preview, setPreview] = useState(() => ({ code, html: buildPreviewDocument(code), run: 0 }))
+  const [error, setError] = useState<(CodeError & { run: number }) | null>(null)
   const { html, run } = preview
   const isEmpty = !code.trim()
-  const errorMessage = !isEmpty && error?.run === run ? error.message : undefined
+  const currentError = !isEmpty && error?.run === run ? error : undefined
 
   useEffect(() => {
     const timer = setTimeout(() => {
       const next = buildPreviewDocument(code)
-      setPreview((prev) => (prev.html === next ? prev : { html: next, run: prev.run + 1 }))
+      setPreview((prev) => (prev.html === next ? prev : { code, html: next, run: prev.run + 1 }))
     }, TYPING_PAUSE_MS)
     return () => clearTimeout(timer)
   }, [code])
@@ -69,7 +71,14 @@ export function PreviewPanel() {
     )
   }, [])
 
-  const handleError = useCallback((message: string) => setError({ run, message }), [run])
+  const handleError = useCallback(
+    (message: string, lines: number[]) => {
+      let line: number | undefined
+      for (const candidate of lines) line ??= findCodeLine(preview.code, preview.html, candidate)
+      setError({ run: preview.run, message, line })
+    },
+    [preview],
+  )
 
   return (
     <section
@@ -149,11 +158,7 @@ export function PreviewPanel() {
         </div>
       </div>
 
-      {errorMessage && (
-        <p role="alert" className="text-sm break-words text-amber-300">
-          {t('Error in your code: {error}', { error: errorMessage })}
-        </p>
-      )}
+      {currentError && <CodeErrorMessage key={currentError.message} error={currentError} />}
     </section>
   )
 }

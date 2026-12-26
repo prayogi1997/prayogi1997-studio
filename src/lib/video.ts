@@ -50,6 +50,26 @@ export function applySettings(
   return next
 }
 
+const isOneOf = <T>(value: unknown, allowed: readonly T[]) => allowed.includes(value as T)
+
+/** Keeps only settings that this app knows, from a file or an older version. */
+export function readSettings(value: unknown): Partial<VideoSettings> {
+  const s = (typeof value === 'object' && value !== null ? value : {}) as VideoSettings
+  const isValid: Record<keyof VideoSettings, boolean> = {
+    duration: Number.isInteger(s.duration) && s.duration >= MIN_DURATION && s.duration <= MAX_DURATION,
+    aspectRatio: isOneOf(s.aspectRatio, ['16:9', '9:16']),
+    resolution: isOneOf(s.resolution, ['1080p', '4k']),
+    fps: isOneOf(s.fps, [30, 60]),
+    background: isOneOf(s.background, ['solid', 'transparent']),
+    format: isOneOf(s.format, ['mp4', 'mov']),
+    grain: Number.isInteger(s.grain) && s.grain >= 0 && s.grain <= MAX_GRAIN,
+    backdrop: typeof s.backdrop === 'string' && /^#[0-9a-f]{6}$/i.test(s.backdrop),
+  }
+  return Object.fromEntries(
+    Object.entries(s).filter(([key]) => isValid[key as keyof VideoSettings]),
+  )
+}
+
 /** Output size in pixels for the chosen resolution and orientation. */
 export function getDimensions(resolution: Resolution, aspectRatio: AspectRatio) {
   const [long, short] = resolution === '4k' ? [3840, 2160] : [1920, 1080]

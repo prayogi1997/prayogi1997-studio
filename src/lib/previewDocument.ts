@@ -17,6 +17,32 @@ export function escapeClosingTags(code: string) {
   return code.replace(/<\/(style|script)/gi, '<\\/$1')
 }
 
+const countLines = (text: string) => text.split('\n').length
+
+/** The line of the code that became this line of its preview document. */
+export function findCodeLine(code: string, html: string, line: number) {
+  const source = code.replace(/\r\n?/g, '\n')
+  const isScript = isDrawScript(source)
+  const scripts = isScript
+    ? [source]
+    : [...new DOMParser().parseFromString(source, 'text/html').scripts].map((s) => s.text)
+  let from = 0
+  let shownFrom = html.indexOf('</script>') // after previewRuntime.js
+  for (const text of scripts) {
+    if (!text.trim()) continue
+    const shown = isScript ? escapeClosingTags(text) : text
+    const start = source.indexOf(text, from)
+    const shownStart = html.indexOf(shown, shownFrom)
+    if (start < 0 || shownStart < 0) continue
+    const offset = line - countLines(html.slice(0, shownStart))
+    if (offset >= 0 && offset < countLines(shown)) {
+      return countLines(source.slice(0, start)) + offset
+    }
+    from = start + text.length
+    shownFrom = shownStart + shown.length
+  }
+}
+
 /** Turn the user's code into a page. HTML may be a fragment or a full document. */
 export function buildPreviewDocument(code: string) {
   const isScript = isDrawScript(code)

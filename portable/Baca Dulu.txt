@@ -21,10 +21,10 @@ CARA MEMBUAT VEKTOR
 
 CARA MEMBUAT VIDEO
 Pilih "Html to Video Motion" di menu utama.
-1. Klik "Paste" untuk menempel kode HTML atau fungsi draw().
-2. Atur durasi, rasio, resolusi, dan format di "Video output".
-3. Klik "Render video", tunggu sampai selesai, lalu klik "Download".
+1. Klik "Tempel" untuk menempel kode HTML atau fungsi draw().
+2. Atur durasi, rasio, resolusi, dan format di "Hasil video".
+3. Klik "Render video", tunggu sampai selesai, lalu klik "Unduh".
 
-Beberapa video bisa diantrekan dengan "Add to queue".
+Beberapa video bisa diantrekan dengan "Tambah ke antrean".
 Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus.
 Kalau memori komputer tidak cukup, tutup program lain atau pilih 1080p.

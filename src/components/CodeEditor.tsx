@@ -1,4 +1,5 @@
 import { type Ref, useEffect, useImperativeHandle, useRef } from 'react'
+import { onShowLine } from '../lib/editorLine'
 import { monaco } from '../lib/monaco'
 import { isDrawScript } from '../lib/previewDocument'
 
@@ -47,7 +48,14 @@ export default function CodeEditor({ value, onChange, label, placeholder, ref }:
     })
     editorRef.current = editor
     const listener = model.onDidChangeContent(() => latest.current.onChange(model.getValue()))
+    const stopShowing = onShowLine((line) => {
+      const row = Math.min(line, model.getLineCount())
+      editor.revealLineInCenter(row)
+      editor.setSelection(new monaco.Range(row, 1, row, model.getLineMaxColumn(row)))
+      editor.focus()
+    })
     return () => {
+      stopShowing()
       listener.dispose()
       editor.dispose()
       model.dispose()

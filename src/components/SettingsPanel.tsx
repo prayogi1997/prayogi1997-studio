@@ -4,6 +4,7 @@ import { GREEN_SCREEN } from '../lib/video'
 import { IS_WEBSITE } from '../lib/website'
 import { useStudioStore } from '../store/useStudioStore'
 import { DurationField } from './DurationField'
+import { PresetField } from './PresetField'
 import { Segmented } from './Segmented'
 import { t, tr } from '../lib/i18n'
 
@@ -75,6 +76,9 @@ export function SettingsPanel() {
       <h2 id="video-output" className="col-span-2 text-base font-semibold">
         {t('Video output')}
       </h2>
+      <Field label="Export preset" className="col-span-2">
+        <PresetField />
+      </Field>
       <Field label="Duration" className="col-span-2">
         <DurationField
           value={settings.duration}

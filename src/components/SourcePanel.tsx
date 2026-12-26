@@ -18,6 +18,7 @@ const actionButton =
 export function SourcePanel() {
   const code = useStudioStore((s) => s.code)
   const setCode = useStudioStore((s) => s.setCode)
+  const setName = useStudioStore((s) => s.setName)
   const openProject = useStudioStore((s) => s.openProject)
   const replaced = useStudioStore((s) => s.replaced)
   const undoOpen = useStudioStore((s) => s.undoOpen)
@@ -25,7 +26,7 @@ export function SourcePanel() {
   const saveFailed = useSaveFailed()
 
   const editorRef = useRef<CodeEditorHandle>(null)
-  const [cleared, setCleared] = useState('')
+  const [cleared, setCleared] = useState({ code: '', name: '' })
   const [showTemplates, setShowTemplates] = useState(false)
   const [pasteError, setPasteError] = useState(false)
 
@@ -42,8 +43,9 @@ export function SourcePanel() {
   }
 
   function handleClear() {
-    setCleared(code)
+    setCleared({ code, name: useStudioStore.getState().name })
     setCode('')
+    setName('')
   }
 
   return (
@@ -65,8 +67,15 @@ export function SourcePanel() {
             <ClipboardPaste className="size-4" aria-hidden />
             {t('Paste')}
           </button>
-          {code === '' && cleared !== '' ? (
-            <button type="button" className={actionButton} onClick={() => setCode(cleared)}>
+          {code === '' && cleared.code !== '' ? (
+            <button
+              type="button"
+              className={actionButton}
+              onClick={() => {
+                setCode(cleared.code)
+                setName(cleared.name)
+              }}
+            >
               <Undo2 className="size-4" aria-hidden />
               {t('Undo clear')}
             </button>

@@ -12,7 +12,8 @@ interface PreviewStageProps {
   transparent: boolean
   /** Color behind the page. White when not given. */
   backdrop?: string
-  onError: (message: string) => void
+  /** `lines` are lines of `html`, the most exact one first. */
+  onError: (message: string, lines: number[]) => void
   /** The page cannot go back in time and has to be loaded again. */
   onRestart: () => void
 }
@@ -49,7 +50,10 @@ export function PreviewStage({
     function handleMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow) return
       if (event.data?.source !== 'preview') return
-      if (event.data.type === 'error') onError(String(event.data.message))
+      if (event.data.type === 'error') {
+        const { message, lines } = event.data
+        onError(String(message), Array.isArray(lines) ? lines.map(Number) : [])
+      }
       if (event.data.type === 'ready') setReady(true)
       if (event.data.type === 'restart') {
         setReady(false)

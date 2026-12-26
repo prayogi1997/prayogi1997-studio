@@ -3,7 +3,7 @@ import { buildPreviewDocument } from '../lib/previewDocument'
 import type { RenderJob, RenderRequest } from '../lib/renderJob'
 import type { VideoSettings } from '../lib/video'
 import { IS_WEBSITE } from '../lib/website'
-import { useStudioStore } from './useStudioStore'
+import { getVideoName, useStudioStore } from './useStudioStore'
 
 const POLL_MS = 500
 
@@ -103,7 +103,7 @@ export async function queueRender({ code, settings, name }: QueueItem) {
 
 export function startRender() {
   const { code, settings } = useStudioStore.getState()
-  return queueRender({ code, settings })
+  return queueRender({ code, settings, name: getVideoName() })
 }
 
 /** Cancels a waiting or running render, or deletes a finished video. */

@@ -18,11 +18,11 @@
 
 ## Tahap 2 - Kerja harian
 
-- [ ] 5. Autosave dan pemulihan pekerjaan.
-- [ ] 6. Preset ekspor: Adobe Stock 4K, Shutterstock Alpha, Reels 9:16, dan preset buatan sendiri.
-- [ ] 7. Nama file otomatis yang tetap bisa diubah.
-- [ ] 8. Simpan dan buka proyek dalam satu file.
-- [ ] 9. Error menunjukkan baris kode, plus tombol "Salin untuk Claude".
+- [x] 5. Autosave dan pemulihan pekerjaan.
+- [x] 6. Preset ekspor: Adobe Stock 4K, Shutterstock Alpha, Reels 9:16, dan preset buatan sendiri.
+- [x] 7. Nama file otomatis yang tetap bisa diubah.
+- [x] 8. Simpan dan buka proyek dalam satu file.
+- [x] 9. Error menunjukkan baris kode, plus tombol "Salin untuk Claude".
 
 ## Tahap 3 - Edit tanpa kode
 

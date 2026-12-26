@@ -1,18 +1,10 @@
 import { zip } from 'fflate'
+import { saveFile } from '../lib/saveFile'
 import type { Picture } from './useVectorStore'
-
-function save(content: BlobPart, name: string, type: string) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([content], { type }))
-  link.download = name
-  link.click()
-  // An iPhone asks first, so the file has to stay available for a while.
-  setTimeout(() => URL.revokeObjectURL(link.href), 300_000)
-}
 
 export function downloadPicture({ name, result }: Picture, format: 'svg' | 'eps') {
   if (!result) return
-  save(result[format], `${name}.${format}`, format === 'svg' ? 'image/svg+xml' : 'application/postscript')
+  saveFile(result[format], `${name}.${format}`, format === 'svg' ? 'image/svg+xml' : 'application/postscript')
 }
 
 /** One ZIP with a folder for each format. */
@@ -29,7 +21,7 @@ export function downloadAll(pictures: Picture[]) {
   return new Promise<void>((resolve, reject) => {
     zip(files, (error, data) => {
       if (error) return reject(error)
-      save(data as BlobPart, 'vectors.zip', 'application/zip')
+      saveFile(data as BlobPart, 'vectors.zip', 'application/zip')
       resolve()
     })
   })
