@@ -87,6 +87,20 @@ test('a template becomes an MP4 on a green screen, without a render service', as
   expect(requests.filter((path) => path.startsWith('/api'))).toEqual([])
 })
 
+test('a template keeps the chosen Transparent and MOV', async ({ page }) => {
+  await openWith(page, '<h1>Halo</h1>', { background: 'transparent', format: 'mov', fps: 60 })
+  await page.getByRole('button', { name: 'Templates' }).tap()
+  await page.getByRole('button', { name: 'Open Lower third' }).tap()
+  await expect(preview(page).locator('svg')).toContainText('Rani Prameswari')
+  for (const name of ['Transparent', 'MOV']) await expect(page.getByRole('radio', { name })).toBeChecked()
+  await page.getByRole('radio', { name: 'Solid' }).check()
+  await page.getByRole('radio', { name: 'White' }).check()
+  await page.getByRole('button', { name: 'Templates' }).tap()
+  await page.getByRole('button', { name: 'Open Subscribe button' }).tap()
+  await expect(preview(page).locator('svg')).toContainText('Subscribed')
+  for (const name of ['Solid', 'MOV', 'White']) await expect(page.getByRole('radio', { name })).toBeChecked()
+})
+
 const PAGE = `<!doctype html><html><head><style>
   :root { --mark: #2040c0 }
   body { background: #ffe0a0; margin: 0 }

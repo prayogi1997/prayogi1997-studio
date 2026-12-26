@@ -9,10 +9,12 @@ import { usePlaybackStore } from '../store/usePlaybackStore'
 import { queueRender } from '../store/useRenderStore'
 import { useStudioStore } from '../store/useStudioStore'
 
-// A phone makes an MP4 on a green screen much faster than a video with transparency.
-const TEMPLATE_BACKGROUND: Partial<VideoSettings> = IS_WEBSITE
-  ? { background: 'solid', format: 'mp4', backdrop: GREEN_SCREEN }
-  : { background: 'transparent' }
+/**
+ * The website keeps the chosen background and format. Only when no color was ever chosen, a green
+ * screen is used, because the templates have no background of their own.
+ */
+const templateBackground = ({ backdrop }: VideoSettings): Partial<VideoSettings> =>
+  IS_WEBSITE ? { backdrop: backdrop ?? GREEN_SCREEN } : { background: 'transparent' }
 
 const STORAGE_ERROR = 'The browser could not open or change your saved videos. Check that the disk has free space.'
 
@@ -149,7 +151,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <p className="mb-4 text-sm text-muted">
             {IS_WEBSITE
-              ? 'These open on a green screen. Choose another color, or Transparent, under Video output.'
+              ? 'These have no background of their own. Choose a color, or Transparent, under Video output.'
               : 'These have a transparent background, so you can place them over another video.'}{' '}
             Change the text and colors near the top of the code.
           </p>
@@ -163,7 +165,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                 onOpen={() =>
                   open(template.code, {
                     duration: template.duration,
-                    ...TEMPLATE_BACKGROUND,
+                    ...templateBackground(settings),
                   })
                 }
               />
