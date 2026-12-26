@@ -200,7 +200,7 @@ const SHOWN_PROPERTY = /^(textContent|innerText)$/
 const COLOR_NAME = /color|colour|warna|fillStyle|strokeStyle|^fill$|^stroke$|^background$/i
 /** Holds a choice for the computer, such as textAlign or className. */
 const SETTING_NAME =
-  /(align|baseline|linecap|linejoin|mode|type|class|classname|id|key|easing|ease|cursor|display|target|src|href|url|locale|lang)$/i
+  /(align|baseline|linecap|linejoin|mode|type|class|classname|id|key|easing|ease|cursor|display|target|src|href|url|locale|lang|layer|preset)$/i
 const FONT_NAME = /font|typeface/i
 
 /** Looks like something for the computer: sizes, functions, paths, addresses. */

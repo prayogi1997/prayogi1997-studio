@@ -56,8 +56,8 @@ export const INDONESIAN = {
   Open: 'Buka',
   'Open project file': 'Buka file proyek',
   'Project file': 'File proyek',
-  'This is not a project file of this app. Choose a file that ends in .motion.json.':
-    'Ini bukan file proyek aplikasi ini. Pilih file yang berakhiran .motion.json.',
+  'This is not a project file of this app. Choose a file that ends in .motion.json, or an SVG.':
+    'Ini bukan file proyek aplikasi ini. Pilih file yang berakhiran .motion.json, atau SVG.',
   History: 'Riwayat',
   'Your code is saved here by itself while you work. The newest 30 versions stay in this browser.':
     'Kode Anda tersimpan otomatis di sini selama bekerja. 30 versi terbaru disimpan di browser ini.',
@@ -170,6 +170,41 @@ export const INDONESIAN = {
   'Font for titles': 'Font judul',
   'Font for other texts': 'Font teks lain',
   'Save kit': 'Simpan kit',
+
+  // Layers
+  Layers: 'Layer',
+  'Import SVG': 'Impor SVG',
+  'SVG file': 'File SVG',
+  'Animate a vector picture layer by layer. Import an SVG, or choose Animate in Image to Vector.':
+    'Animasikan gambar vektor per layer. Impor SVG, atau pilih Animasikan di Image to Vector.',
+  'Use the SVG in the code': 'Pakai SVG di kode',
+  Animate: 'Animasikan',
+  Still: 'Diam',
+  'Fade in': 'Muncul halus',
+  Pop: 'Pop',
+  Bounce: 'Memantul',
+  'Draw on': 'Tergambar sendiri',
+  Morph: 'Morph',
+  Parallax: 'Parallax',
+  'Animation of all layers': 'Animasi semua layer',
+  'Animation of {name}': 'Animasi {name}',
+  Different: 'Berbeda-beda',
+  'One after another': 'Muncul bergantian',
+  'Choose…': 'Pilih…',
+  'All at once': 'Bersamaan',
+  'Every {n} seconds': 'Tiap {n} detik',
+  'Size in the video': 'Ukuran di video',
+  None: 'Tanpa',
+  'Leave again at the end, so the video repeats smoothly':
+    'Keluar lagi di akhir, supaya video berulang mulus',
+  Join: 'Gabung',
+  Split: 'Pisah',
+  'Layer name': 'Nama layer',
+  Start: 'Mulai',
+  Length: 'Lama',
+  'Move {name} up': 'Naikkan {name}',
+  'Move {name} down': 'Turunkan {name}',
+  'This layer has only one part.': 'Layer ini hanya punya satu bagian.',
 
   // Video output
   'Video output': 'Hasil video',
@@ -291,6 +326,8 @@ export const INDONESIAN = {
   'Portrait 3:4': 'Tegak 3:4',
 
   // Errors of both renderers and of the tracing
+  'This file could not be opened as an SVG.': 'File ini tidak bisa dibuka sebagai SVG.',
+  'This SVG has nothing to show.': 'SVG ini tidak berisi gambar.',
   'The renderer could not be loaded. Check the connection and try again.':
     'Mesin render gagal dimuat. Periksa koneksi, lalu coba lagi.',
   'The render service is not running. Open the app again with "Mulai Aplikasi", then try again.':

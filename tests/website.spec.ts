@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { devices, expect, type Page, test } from '@playwright/test'
 import ffmpegPath from 'ffmpeg-static'
 import type { VideoSettings } from '../src/lib/video.ts'
-import { defaults, FAST, preview, speechBubble } from './helpers.ts'
+import { defaults, FAST, LOGO, preview, speechBubble } from './helpers.ts'
 
 // The website renders on the device itself. Here that is Chrome as a phone.
 const { defaultBrowserType: _, ...phone } = devices['Pixel 7']
@@ -110,6 +110,18 @@ test('the phone renders at the chosen speed, too', async ({ page }) => {
     const shade = Math.round((frame / 30) * 200)
     expectColor(readFrame(path, frame, 1920)(900, 500), [shade, shade, shade])
   }
+})
+
+test('the phone renders an SVG in layers', async ({ page }) => {
+  await openWith(page, '', { duration: 1 })
+  await page.getByRole('tab', { name: 'Layers' }).tap()
+  await page.getByLabel('SVG file').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(LOGO) })
+  await page.getByLabel('Animation of all layers').selectOption('Morph')
+  await page.getByLabel(/Custom duration/).fill('2')
+  await render(page)
+  const { path } = await download(page)
+  expectColor(readFrame(path, 0, 1920)(700, 300), [16, 42, 67])
+  expectColor(readFrame(path, 55, 1920)(700, 300), [11, 158, 134])
 })
 
 const PAGE = `<!doctype html><html><head><style>

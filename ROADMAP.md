@@ -31,9 +31,9 @@
 
 ## Tahap 4 - Vector to Motion (Combine)
 
-- [ ] 12. Impor SVG langsung ke Motion.
-- [ ] 13. Tombol "Animate this" di hasil vektor: SVG > layer > preset > render. Pakai mesin render yang sudah ada. Mulai dari 1 gambar dan preset pop sampai jadi MP4.
-- [ ] 14. Tambah preset bounce, draw-on, morph, parallax. Layer bisa digabung, diganti nama, dan diurutkan.
+- [x] 12. Impor SVG langsung ke Motion.
+- [x] 13. Tombol "Animate this" di hasil vektor: SVG > layer > preset > render. Pakai mesin render yang sudah ada. Mulai dari 1 gambar dan preset pop sampai jadi MP4.
+- [x] 14. Tambah preset bounce, draw-on, morph, parallax. Layer bisa digabung, diganti nama, dan diurutkan.
 
 ## Tahap 5 - Alat vektor
 

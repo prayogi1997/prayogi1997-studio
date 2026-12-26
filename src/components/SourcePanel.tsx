@@ -14,6 +14,8 @@ const CodeEditor = lazy(() => import('./CodeEditor'))
 
 // It brings its own reader for JavaScript.
 const QuickEdit = lazy(() => import('./QuickEdit').then((file) => ({ default: file.QuickEdit })))
+const LayersPanel = lazy(() => import('./LayersPanel').then((file) => ({ default: file.LayersPanel })))
+const TAB_NAMES = { quick: 'Quick edit', layers: 'Layers', code: 'Code' } as const
 
 const PLACEHOLDER = 'Paste an HTML page or a draw() script here'
 
@@ -59,11 +61,11 @@ export function SourcePanel() {
   return (
     <section
       aria-label={t('Code')}
-      className="@container flex h-[420px] min-w-0 flex-col lg:h-auto lg:min-h-80 lg:flex-1"
+      className={`@container ${tab === 'layers' ? 'lg:min-h-[480px]' : 'lg:min-h-80'} flex h-[420px] min-w-0 flex-col lg:h-auto lg:flex-1`}
     >
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
-        <div role="tablist" aria-label={t('Code')} className="flex h-full gap-4">
-          {(['quick', 'code'] as const).map((name) => (
+        <div role="tablist" aria-label={t('Code')} className="flex h-full gap-4 @max-[380px]:gap-2.5">
+          {(['quick', 'layers', 'code'] as const).map((name) => (
             <button
               key={name}
               type="button"
@@ -74,7 +76,7 @@ export function SourcePanel() {
               onClick={() => setSourceTab(name)}
               className="border-y-2 border-transparent text-[15px] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-selected:border-b-cyan aria-selected:text-ink"
             >
-              {name === 'quick' ? t('Quick edit') : t('Code')}
+              {t(TAB_NAMES[name])}
             </button>
           ))}
         </div>
@@ -145,9 +147,9 @@ export function SourcePanel() {
       )}
 
       <div id="source-content" role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-h-0 flex-1">
-        {tab === 'quick' && (
+        {tab !== 'code' && (
           <Suspense fallback={<p className="p-4 text-sm text-muted">{t('Loading…')}</p>}>
-            <QuickEdit />
+            {tab === 'quick' ? <QuickEdit /> : <LayersPanel />}
           </Suspense>
         )}
         {/* The editor stays on the page, so it still knows what can be undone. */}

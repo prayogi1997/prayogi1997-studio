@@ -29,6 +29,12 @@ export function ProjectBar() {
     event.target.value = '' // so the same file can be chosen again
     if (!file) return
     try {
+      if (/\.svg$/i.test(file.name)) {
+        const { openSvg } = await import('../scene/openSvg')
+        await openSvg(await file.text(), file.name.replace(/\.[^.]+$/, ''))
+        setFailed(false)
+        return
+      }
       const project = await readProjectFile(file)
       useStudioStore.getState().openProject(project.code, project.settings, project.name)
       setSourceTab('code')
@@ -100,14 +106,14 @@ export function ProjectBar() {
       <input
         ref={inputRef}
         type="file"
-        accept={`${PROJECT_FILE},.json,application/json`}
+        accept={`${PROJECT_FILE},.json,application/json,.svg,image/svg+xml`}
         aria-label={t('Project file')}
         className="hidden"
         onChange={open}
       />
       {failed && (
         <p role="alert" className="pt-2 text-sm text-amber-300">
-          {t('This is not a project file of this app. Choose a file that ends in .motion.json.')}
+          {t('This is not a project file of this app. Choose a file that ends in .motion.json, or an SVG.')}
         </p>
       )}
       {showHistory && <HistoryDialog onClose={() => setShowHistory(false)} />}

@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import ffmpegPath from 'ffmpeg-static'
 import type { VideoSettings } from '../src/lib/video.ts'
-import { defaults, FAST, openWith, speechBubble } from './helpers.ts'
+import { defaults, FAST, LOGO, openWith, speechBubble } from './helpers.ts'
 
 const ffmpeg = ffmpegPath!
 
@@ -78,6 +78,19 @@ test('renders at the chosen speed', async ({ page }) => {
     const shade = Math.round((frame / 30) * 200)
     expectColor(pixel(file, frame, 900, 500), [shade, shade, shade])
   }
+})
+
+test('an SVG in layers renders with real transparency', async ({ page }) => {
+  await openWith(page, '')
+  await page.getByRole('tab', { name: 'Layers' }).click()
+  await page.getByLabel('SVG file').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(LOGO) })
+  await page.getByRole('button', { name: 'None' }).click()
+  await page.getByRole('radio', { name: 'Transparent' }).check()
+  await page.getByLabel(/Custom duration/).fill('2')
+  const file = await renderAndDownload(page, 'logo')
+  expect(pixel(file, 0, 700, 300)[3]).toBe(0)
+  expectColor(pixel(file, 55, 700, 300), [11, 158, 134, 255])
+  expect(pixel(file, 55, 960, 810)[3]).toBe(0) // the hole of the ring
 })
 
 test('renders WebGL', async ({ page }) => {

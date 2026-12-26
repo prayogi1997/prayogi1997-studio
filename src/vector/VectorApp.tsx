@@ -1,4 +1,4 @@
-import { Download, FolderDown, ImagePlus, LoaderCircle, Spline, TriangleAlert, X } from 'lucide-react'
+import { Clapperboard, Download, FolderDown, ImagePlus, LoaderCircle, Spline, TriangleAlert, X } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, useRef, useState } from 'react'
 import { AppHeader, headerButton } from '../components/AppHeader'
 import { CompareView } from './CompareView'
@@ -34,7 +34,19 @@ const count = (n: number, noun: 'shape' | 'color' | 'gradient') =>
 function Viewer({ picture }: { picture: Picture }) {
   const [zoom, setZoom] = useState(1)
   const [showOutline, setShowOutline] = useState(false)
+  const [animateError, setAnimateError] = useState('')
   const { name, result, status, error } = picture
+
+  async function animate() {
+    setAnimateError('')
+    try {
+      const { openSvg } = await import('../scene/openSvg')
+      await openSvg(result!.svg, name)
+      location.hash = '#/motion'
+    } catch (error) {
+      setAnimateError(error instanceof Error ? error.message : String(error))
+    }
+  }
 
   return (
     <div className="flex min-h-[420px] min-w-0 flex-1 flex-col lg:min-h-0">
@@ -70,6 +82,10 @@ function Viewer({ picture }: { picture: Picture }) {
             <Spline className="size-4" aria-hidden />
             {t('Show outlines')}
           </button>
+          <button type="button" disabled={status !== 'done'} onClick={() => void animate()} className={toolButton}>
+            <Clapperboard className="size-4 text-cyan" aria-hidden />
+            {t('Animate')}
+          </button>
           {(['eps', 'svg'] as const).map((format) => (
             <button
               key={format}
@@ -85,9 +101,9 @@ function Viewer({ picture }: { picture: Picture }) {
           ))}
         </div>
       </div>
-      {error && (
+      {(error || animateError) && (
         <p role="alert" className="px-5 pb-3 text-sm text-amber-300">
-          {trError(error)}
+          {trError(error || animateError)}
         </p>
       )}
       {result && result.eps.length > MAX_FILE_BYTES && (
