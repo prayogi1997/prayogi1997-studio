@@ -38,3 +38,10 @@
     outline-offset: 2px;
   }
 }
+
+@layer components {
+  /* Behind pictures that may be see-through. */
+  .checkerboard {
+    background: repeating-conic-gradient(#7b879d 0 25%, #909cb1 0 50%) 0 0 / 20px 20px;
+  }
+}

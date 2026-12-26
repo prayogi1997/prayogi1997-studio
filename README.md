@@ -1,9 +1,10 @@
 # Prayogi1997
 
-Dua aplikasi dalam satu menu utama. Semua proses berjalan di perangkat Anda sendiri, baik komputer maupun HP.
+Dua aplikasi dan satu halaman paket upload dalam satu menu utama. Semua proses berjalan di perangkat Anda sendiri, baik komputer maupun HP.
 
 - **Html to Video Motion**: ubah animasi HTML atau kode `draw(...)` menjadi video MP4 atau MOV.
 - **Image to Vector**: ubah gambar PNG atau JPG menjadi vektor EPS dan SVG, banyak sekaligus.
+- **Paket Upload**: beri judul dan keyword pada hasilnya, lalu unduh satu ZIP untuk situs stok.
 
 Ikon rumah di kiri atas kembali ke menu utama. Tombol **ID** dan **EN** mengganti bahasa, dan pilihannya diingat.
 
@@ -89,6 +90,25 @@ Paling cocok untuk logo, ikon, dan ilustrasi berwarna rata. Gradasi lurus dan me
 
 Gambar hilang dari daftar kalau halaman dimuat ulang, jadi unduh dulu hasilnya.
 
+### Mengedit hasil vektor
+
+Buka tab **Edit gambar** di samping **Hasil vektor**.
+
+- Klik bentuk di gambar untuk memilihnya, lalu **Hapus bentuk**. Tahan Shift untuk memilih beberapa. Di layar sentuh, ketuk satu per satu.
+- Klik kotak warna untuk menggantinya. Centang dua warna atau lebih, lalu **Gabungkan warna** untuk menjadikannya warna yang paling luas.
+- **Brand kit** mengganti semua warna sekaligus. Hitam, putih, dan abu-abu tetap.
+- **Sebelum diedit** membandingkan hasil edit dengan vektor sebelumnya. **Urungkan** membatalkan satu langkah.
+
+Edit dulu setelah pengaturan hasil vektor pas. Kalau pengaturannya diubah lagi, bentuk yang dihapus bisa muncul kembali.
+
+### Pisahkan jadi set
+
+Untuk satu gambar berisi banyak ikon. Setiap objek menjadi file EPS dan SVG sendiri tanpa latar. Kalau satu ikon terpecah, pilih jarak **Besar**. Kalau beberapa ikon menyatu, pilih **Kecil**.
+
+### Pattern tanpa sambungan
+
+Menyusun gambar menjadi satu petak persegi yang bisa diulang tanpa terlihat batasnya. Pilih susunan kotak, bata, atau acak, lalu atur jumlah, ukuran, putaran, dan warna latarnya. Kalau ada beberapa gambar di daftar, semuanya bisa dicampur dalam satu pattern.
+
 ## Edit cepat
 
 Tab **Edit cepat** di samping **Kode** menampilkan teks, warna, dan font yang ditemukan di kode Anda. Ubah di sana, dan kodenya ikut berubah. Perubahan di tab **Kode** juga langsung terbaca di Edit cepat.
@@ -105,6 +125,30 @@ Klik **Brand kit** di Edit cepat untuk menyimpan sampai 8 warna dan 2 font favor
 - **Terapkan kit** mengganti semua warna dan font sekaligus. Warna gelap diganti warna gelap dan warna terang diganti warna terang. Hitam, putih, dan abu-abu tetap. Klik **Urungkan** untuk membatalkannya.
 - Warna kit juga muncul sebagai bulatan di samping setiap warna, jadi satu warna bisa diganti dengan sekali klik.
 - Kit tersimpan di browser. Unduh sebagai file `.brand.json` untuk memakainya di perangkat lain.
+
+## Animasi per layer
+
+Buka file SVG lewat **Buka**, atau klik **Animasikan** di Image to Vector. Gambarnya dipecah menjadi beberapa layer di tab **Layer**. Pilih gerakan untuk setiap layer: **Muncul halus**, **Pop**, **Memantul**, **Tergambar sendiri**, **Morph**, atau **Parallax**. Hasilnya dirender seperti animasi lain.
+
+## Cek, frame, dan variasi
+
+- **Cek** di samping **Hasil video** memeriksa durasi, resolusi, FPS, transparansi, frame pertama, dan frame detik ke-5. Loop yang tidak mulus juga ditandai. Kalau videonya transparan, terlihat juga tampilannya di situs yang mengabaikan transparansi.
+- **PNG** dan **JPG** di atas preview menyimpan frame yang sedang tampil dalam ukuran penuh.
+- **Variasi** merender satu animasi dalam beberapa warna (dari brand kit), teks, dan rasio sekaligus. Klik **Tampilkan dan bandingkan** untuk melihat gambarnya. Variasi yang terlalu mirip ditandai, supaya bisa dihilangkan centangnya.
+
+Di komputer, **Cek**, simpan frame, dan perbandingan variasi harus menunggu kalau ada video yang sedang dirender.
+
+## Paket upload
+
+Buka **Paket Upload** di menu utama. Video yang selesai dirender dan gambar yang sudah menjadi vektor muncul di sini.
+
+1. Isi judul, keyword, dan kategori. **Pakai keyword dan kategori ini untuk semua** menyalinnya ke file lain.
+2. Lengkapi yang masih ditandai kuning.
+3. Klik **Unduh paket (ZIP)**.
+
+ZIP berisi folder `EPS`, `SVG`, `JPG`, dan `Video`, serta `adobe-stock.csv` dan `shutterstock.csv`. Isi CSV memakai nama file EPS dan video, jadi jangan ganti nama filenya setelah diekstrak. JPG hanya pratinjau. Satu paket paling besar 4 GB.
+
+Judul dan keyword diingat, tetapi video dan gambarnya hilang setelah aplikasi ditutup.
 
 ## Template dan video tersimpan
 
@@ -213,6 +257,10 @@ npm run build     periksa tipe dan buat versi siap pakai
 - `src/lib/codeFields.ts` mencari teks, warna, dan font di kode untuk Edit cepat. `src/lib/brand.ts` memasangkan warna brand kit, dan `src/lib/speed.ts` membaca kecepatannya.
 - `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
 - `src/vector/` berisi Image to Vector: `flatten.ts` membersihkan warna, `gradient.ts` mengenali gradasi, `trace.ts` dan `fitCurve.ts` membuat bentuk, `exportVector.ts` menulis SVG dan EPS.
+- `src/vector/edits.ts` mencatat perubahan warna dan bentuk tanpa mengubah hasil tracing. `splitSheet.ts` memisahkan objek, dan `pattern.ts` menyusun pattern.
+- `src/scene/` berisi animasi per layer.
+- `src/lib/stills.ts` mengambil gambar satu frame dari kedua perender. `src/lib/compareStills.ts` menilai loop dan kemiripan.
+- `src/upload/` berisi paket upload: `metadata.ts` menulis CSV, dan `zipBlobs.ts` menulis ZIP tanpa memuat video ke memori.
 - `src/mobile/` merender video di browser untuk website, tanpa server. `src/lib/website.ts` menandai versi website.
 - `server/standalone.ts` adalah server versi portable, tanpa Vite.
 - `server/renderVideo.ts` memotret setiap frame dengan Chrome dan menyusunnya dengan FFmpeg.

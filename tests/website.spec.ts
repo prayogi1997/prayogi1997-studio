@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { devices, expect, type Page, test } from '@playwright/test'
+import { unzipSync } from 'fflate'
 import ffmpegPath from 'ffmpeg-static'
 import type { VideoSettings } from '../src/lib/video.ts'
 import { defaults, FAST, LOGO, preview, speechBubble } from './helpers.ts'
@@ -296,4 +298,25 @@ test('a video is finished while the tab is in the background', async ({ page }) 
   await render(page)
   const { path } = await download(page)
   expect(describe(path).frames).toBe(60)
+})
+
+test('checks frames and packs a video on the device', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', ({ message }) => errors.push(message))
+  await openWith(page, FAST, { duration: 1 })
+  await page.getByRole('button', { name: 'Check', exact: true }).tap()
+  await expect(page.getByRole('list', { name: 'Frames' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('list', { name: 'Results' })).toContainText('Jumps at the end')
+  await page.getByRole('button', { name: 'Close' }).tap()
+  await render(page)
+  await expect(queue(page).getByRole('link', { name: 'Download' })).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('link', { name: 'Main menu' }).tap()
+  await page.getByRole('link', { name: /Upload package/ }).tap()
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download package (ZIP)' }).tap(),
+  ])
+  const files = unzipSync(readFileSync(await file.path()))
+  expect(Object.keys(files)).toEqual(['Video/Untitled-video.mp4', 'adobe-stock.csv', 'shutterstock.csv'])
+  expect(errors).toEqual([])
 })

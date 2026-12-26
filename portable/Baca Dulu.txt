@@ -18,6 +18,7 @@ Tidak perlu memasang program lain.
 CARA MEMBUAT VEKTOR
 1. Pilih "Image to Vector" di menu utama, lalu masukkan gambar PNG atau JPG.
 2. Bandingkan hasilnya, lalu unduh sebagai EPS atau SVG.
+   Warna dan bentuk bisa diubah di "Edit gambar".
 
 CARA MEMBUAT VIDEO
 Pilih "Html to Video Motion" di menu utama.
@@ -25,6 +26,11 @@ Pilih "Html to Video Motion" di menu utama.
    Teks, warna, font, dan kecepatan bisa diganti di "Edit cepat".
 2. Atur durasi, rasio, resolusi, dan format di "Hasil video".
 3. Klik "Render video", tunggu sampai selesai, lalu klik "Unduh".
+   "Cek" memeriksa apakah videonya siap diunggah ke situs stok.
+
+CARA MENYIAPKAN UPLOAD
+Pilih "Paket Upload" di menu utama, isi judul dan keyword,
+lalu unduh satu ZIP berisi semua file dan CSV.
 
 Beberapa video bisa diantrekan dengan "Tambah ke antrean".
 Unduh semua video sebelum menutup aplikasi, karena daftarnya ikut terhapus.

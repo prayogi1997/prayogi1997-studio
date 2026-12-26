@@ -1,13 +1,15 @@
-import { ArrowRight, FileCodeCorner, RotateCcw, Scan, SquarePlay } from 'lucide-react'
+import { ArrowRight, Camera, FileCodeCorner, RotateCcw, Scan, SquarePlay } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CodeError } from '../lib/errorReport'
 import { buildPreviewDocument, findCodeLine } from '../lib/previewDocument'
+import { saveFile } from '../lib/saveFile'
+import { takeStills, toJpg } from '../lib/stills'
 import { getDimensions } from '../lib/video'
 import { usePlaybackStore } from '../store/usePlaybackStore'
-import { useStudioStore } from '../store/useStudioStore'
+import { getVideoName, useStudioStore } from '../store/useStudioStore'
 import { CodeErrorMessage } from './CodeErrorMessage'
 import { PreviewStage } from './PreviewStage'
-import { t } from '../lib/i18n'
+import { t, trError } from '../lib/i18n'
 
 const TYPING_PAUSE_MS = 400
 const RESTART_DELAY_MS = 100
@@ -27,6 +29,59 @@ function SafeZone() {
       <span className={`${corner} top-0 right-0 border-t-2 border-r-2`} />
       <span className={`${corner} bottom-0 left-0 border-b-2 border-l-2`} />
       <span className={`${corner} right-0 bottom-0 border-r-2 border-b-2`} />
+    </div>
+  )
+}
+
+/** Saves the frame at the playhead in the size of the video. */
+function SaveFrame() {
+  const isEmpty = useStudioStore((s) => !s.code.trim())
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function save(type: 'png' | 'jpg') {
+    const { code, settings } = useStudioStore.getState()
+    const { fps, duration } = settings
+    const frame = Math.min(duration * fps - 1, Math.round(usePlaybackStore.getState().time * fps))
+    setIsSaving(true)
+    setError('')
+    try {
+      const [still] = await takeStills(code, settings, [frame])
+      let file = still
+      if (type === 'jpg') {
+        const bitmap = await createImageBitmap(still)
+        file = await toJpg(bitmap, bitmap.width, bitmap.height)
+        bitmap.close()
+      }
+      const name = (getVideoName() ?? 'video').replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').trim()
+      saveFile(file, `${name}-${frame}.${type}`, file.type)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason))
+    }
+    setIsSaving(false)
+  }
+
+  return (
+    <div role="group" aria-label={t('Save this frame')} className="flex items-center gap-2">
+      <Camera className="size-4 text-muted" aria-hidden />
+      {(['png', 'jpg'] as const).map((type) => (
+        <button
+          key={type}
+          type="button"
+          disabled={isEmpty || isSaving}
+          aria-label={t('Save this frame as {format}', { format: type.toUpperCase() })}
+          title={t('Save this frame as {format}', { format: type.toUpperCase() })}
+          onClick={() => void save(type)}
+          className={toolButton}
+        >
+          {type.toUpperCase()}
+        </button>
+      ))}
+      {error && (
+        <p role="alert" className="text-sm text-amber-300">
+          {trError(error)}
+        </p>
+      )}
     </div>
   )
 }
@@ -92,7 +147,8 @@ export function PreviewPanel() {
             {width} × {height}, {fps} FPS
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <SaveFrame />
           <button
             type="button"
             disabled={isEmpty}

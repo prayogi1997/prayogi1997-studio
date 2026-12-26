@@ -197,14 +197,16 @@ async function openPage(
 
 const readErrors = (page: Page) => page.evaluate(() => window.__renderErrors[0])
 
-/** One small PNG picture of a frame. */
-export async function renderThumbnail(request: RenderRequest, frame: number, width: number) {
+/** PNG pictures of some frames. */
+export async function renderStills(request: RenderRequest, frames: number[], width: number) {
   const { fps, duration } = request.settings
   const server = await launchBrowser()
   try {
     const browser = await chromium.connect(server.wsEndpoint())
     const { capture } = await openPage(browser, request, Date.now(), width)
-    return await withTimeout(capture(frame, duration * fps))
+    const stills: Buffer[] = []
+    for (const frame of frames) stills.push(await withTimeout(capture(frame, duration * fps)))
+    return stills
   } finally {
     await server.kill()
   }

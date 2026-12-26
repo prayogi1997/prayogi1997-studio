@@ -11,7 +11,7 @@ Panduan untuk Claude yang melanjutkan proyek ini. Cara pakai aplikasi ada di `RE
 
 ## Status
 
-- Tahap 1 sampai 3 selesai, 85 tes lulus (26 Desember 2026). Berikutnya Tahap 4, yang belum direncanakan.
+- Tahap 1 sampai 6 selesai, 106 tes lulus (26 Desember 2026). Berikutnya Tahap 7, yang belum direncanakan.
 - ZIP di folder `release/` masih versi sebelum Tahap 1. Pemilik meminta ZIP baru dibuat setelah semua tahap selesai, lalu ia sendiri yang mengunggahnya ke Cloudflare.
 - Belum diuji: render latar belakang dan font di tablet Android sungguhan, serta iPhone.
 
@@ -42,6 +42,9 @@ Keduanya, dan preview, memakai `src/lib/previewRuntime.js` untuk mengatur waktu 
 - **Render website tidak boleh menunggu `requestAnimationFrame`** atau membuat PNG di halaman utama, karena keduanya berhenti atau melambat saat tab tersembunyi. Pakai pesan dan worker.
 - **Playwright tidak bisa menyembunyikan tab sungguhan.** Untuk mengujinya, buka Chrome dengan `--remote-debugging-port` lalu minimalkan jendelanya lewat CDP.
 - **Emulasi HP di Playwright** dengan `deviceScaleFactor` selain 1 memberi ukuran salah pada iframe terisolasi. Perangkat asli tidak begitu.
+- **MOV transparan** berisi PNG dengan alpha di kedua versi, bukan ProRes 4444. Shutterstock memintanya begitu.
+- **Edit vektor** menyimpan nomor bentuk. Kalau hasil tracing berubah, `isSameTrace` memutuskan apakah nomornya masih berlaku.
+- **Server tes** di 5199 memuat `server/` hanya saat mulai. Mulai ulang setelah mengubah kode di sana.
 - **Vektor:** cek perubahan pada gambar yang rumit dan pada JPG yang berisik. Perbaikan untuk yang satu mudah merusak yang lain.
 
 ## Tes

@@ -374,7 +374,104 @@ export const INDONESIAN = {
   'This picture has too many shapes for so many copies. Choose fewer drawings side by side.':
     'Bentuk di gambar ini terlalu banyak untuk ulangan sebanyak itu. Kurangi jumlah objek ke samping.',
 
+  // Check before uploading, and single frames
+  Check: 'Cek',
+  'Save this frame': 'Simpan frame ini',
+  'Save this frame as {format}': 'Simpan frame ini sebagai {format}',
+  'Ready to upload?': 'Siap upload?',
+  Results: 'Hasil pengecekan',
+  Good: 'Baik',
+  'Look at this': 'Perhatikan',
+  'Not accepted': 'Tidak diterima',
+  Note: 'Catatan',
+  '{n} seconds long. Stock sites take 5 to 60 seconds.': 'Durasi {n} detik. Situs stok menerima 5 sampai 60 detik.',
+  '{n} seconds long, but stock sites take only 5 to 60 seconds.':
+    'Durasi {n} detik, padahal situs stok hanya menerima 5 sampai 60 detik.',
+  '{width} × {height} at {fps} FPS is accepted.': '{width} × {height} dengan {fps} FPS diterima.',
+  'MOV made of PNG pictures keeps the transparency, and is what Shutterstock asks for.':
+    'MOV berisi gambar PNG menyimpan transparansi, dan itu yang diminta Shutterstock.',
+  '{format} is accepted.': '{format} diterima.',
+  'The frame at second {n} is empty. Sites often show it as the cover.':
+    'Frame di detik {n} kosong. Situs stok sering memakainya sebagai sampul.',
+  'The frame at second {n} shows something.': 'Frame di detik {n} ada isinya.',
+  'The first frame is empty, so the cover may be empty too.':
+    'Frame pertama kosong, jadi sampulnya bisa ikut kosong.',
+  'The first frame shows something.': 'Frame pertama ada isinya.',
+  'Nothing is transparent at second {n}. The code may draw a background.':
+    'Tidak ada bagian transparan di detik {n}. Mungkin kodenya menggambar latar.',
+  '{n}% of the frame at second {second} is transparent.': '{n}% dari frame di detik {second} transparan.',
+  'Nothing seems to move.': 'Sepertinya tidak ada yang bergerak.',
+  'Loops smoothly: the end runs into the start.': 'Loop mulus: akhir video menyambung ke awal.',
+  'Jumps at the end when it repeats. That is fine for most videos, but leave out the keywords “loop” and “seamless”.':
+    'Ada lompatan di akhir saat diulang. Untuk kebanyakan video tidak masalah, tetapi jangan pakai keyword “loop” dan “seamless”.',
+  'Second {n}': 'Detik {n}',
+  'First frame': 'Frame pertama',
+  'Last frame': 'Frame terakhir',
+  'If a site ignores transparency': 'Kalau situs mengabaikan transparansi',
+  'The frames could not be checked.': 'Frame tidak bisa dicek.',
+  'Checking the frames…': 'Mengecek frame…',
+  Frames: 'Frame',
+  'Made with AI, also when AI only wrote the code? Shutterstock does not take it, and Adobe Stock wants it to be labeled.':
+    'Dibuat dengan AI, termasuk kalau AI hanya menulis kodenya? Shutterstock tidak menerimanya, dan Adobe Stock meminta label AI.',
+
+  // Variations
+  Variations: 'Variasi',
+  'Render variations': 'Render variasi',
+  'As it is now': 'Seperti sekarang',
+  'Make brand kits under Quick edit to get other colors here.':
+    'Buat brand kit di Edit cepat supaya ada pilihan warna lain di sini.',
+  'Replace this text': 'Ganti teks ini',
+  'New texts, one per line': 'Teks baru, satu per baris',
+  'New texts, one per line. Leave empty to keep the text.':
+    'Teks baru, satu per baris. Kosongkan kalau teksnya tidak diganti.',
+  'Render {n} videos': 'Render {n} video',
+  'Checking {n} of {total}': 'Mengecek {n} dari {total}',
+  'Show and compare': 'Tampilkan dan bandingkan',
+  'Stock sites refuse videos that look too much alike.': 'Situs stok menolak video yang terlalu mirip.',
+  'Those are {n} videos. Only the first {max} are listed.': 'Jumlahnya {n} video. Hanya {max} pertama yang ditampilkan.',
+  'Almost the same as “{name}”': 'Hampir sama dengan “{name}”',
+  'Same picture as “{name}”, in other colors': 'Gambar sama dengan “{name}”, beda warna',
+
+  // Upload package
+  'Upload package': 'Paket Upload',
+  'Add titles and keywords to finished videos and vectors, and get one ZIP for stock sites.':
+    'Beri judul dan keyword pada video dan vektor yang sudah jadi, lalu unduh satu ZIP untuk situs stok.',
+  'Download package (ZIP)': 'Unduh paket (ZIP)',
+  'Packing {n} of {total}': 'Mengemas {n} dari {total}',
+  'Nothing to pack yet': 'Belum ada yang bisa dikemas',
+  'Finished videos and vector pictures appear here. Keep the app open: they are gone after closing it.':
+    'Video dan vektor yang sudah jadi muncul di sini. Biarkan aplikasi terbuka, karena hasilnya hilang setelah ditutup.',
+  'The ZIP holds the files and one CSV each for Adobe Stock and Shutterstock. The CSV files name the EPS files and the videos, so upload those. The JPG files are previews.':
+    'ZIP berisi semua file dan satu CSV masing-masing untuk Adobe Stock dan Shutterstock. CSV memuat nama file EPS dan video, jadi itulah yang diunggah. File JPG hanya untuk pratinjau.',
+  'Titles or keywords are not complete yet: {n}': 'Judul atau keyword belum lengkap: {n}',
+  Files: 'File',
+  Title: 'Judul',
+  'Description for Shutterstock': 'Deskripsi untuk Shutterstock',
+  'Empty: same as the title': 'Kosong: sama dengan judul',
+  'Keywords, separated by commas, the most important first': 'Keyword, dipisah koma, yang terpenting di depan',
+  'Adobe Stock category': 'Kategori Adobe Stock',
+  'Shutterstock category': 'Kategori Shutterstock',
+  'Second category': 'Kategori kedua',
+  Choose: 'Pilih',
+  'To do': 'Yang perlu dilengkapi',
+  'Use keywords and categories for all': 'Pakai keyword dan kategori ini untuk semua',
+  'Write a title.': 'Tulis judul.',
+  'The title is longer than 70 characters.': 'Judul lebih dari 70 karakter.',
+  'The description is longer than 200 characters.': 'Deskripsi lebih dari 200 karakter.',
+  'Write at least 7 keywords.': 'Tulis minimal 7 keyword.',
+  'Only the first 50 keywords are used, and 49 on Adobe Stock.':
+    'Hanya 50 keyword pertama yang dipakai, dan 49 di Adobe Stock.',
+  'Choose a category for Adobe Stock.': 'Pilih kategori Adobe Stock.',
+  'Choose a category for Shutterstock.': 'Pilih kategori Shutterstock.',
+  'This video is not transparent, so leave out keywords such as alpha, transparent or overlay.':
+    'Video ini tidak transparan, jadi jangan pakai keyword seperti alpha, transparent, atau overlay.',
+
   // Errors of both renderers and of the tracing
+  'A video is still rendering.': 'Video lain masih dirender. Coba lagi setelah selesai.',
+  'This video is no longer available.': 'Video ini sudah tidak tersedia.',
+  'The picture could not be made.': 'Gambar tidak bisa dibuat.',
+  'These files are larger than 4 GB together. Make two packages.':
+    'Ukuran semua file lebih dari 4 GB. Buat dua paket.',
   'This file could not be opened as an SVG.': 'File ini tidak bisa dibuka sebagai SVG.',
   'This SVG has nothing to show.': 'SVG ini tidak berisi gambar.',
   'The renderer could not be loaded. Check the connection and try again.':

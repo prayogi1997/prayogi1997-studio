@@ -278,26 +278,26 @@ async function renderSolid(render: DeviceRender, signal: AbortSignal): Promise<D
   return { file: file.slice(0, file.size, type), remove: () => void stored?.remove() }
 }
 
-/** One small picture of the middle of the video. */
-export async function captureStill(code: string, settings: VideoSettings, longest: number) {
-  const signal = AbortSignal.timeout(MAX_WAIT)
+/** PNG pictures of some frames, made smaller to `width`. */
+export async function captureStills(code: string, settings: VideoSettings, frames: number[], width: number) {
+  const signal = AbortSignal.timeout(MAX_WAIT * 2)
   const page = await openPage({ code, settings, signal, onFrame() {}, onCodeError() {} })
   try {
-    const bitmap = await page.capture(Math.floor((settings.duration * settings.fps) / 2))
-    const scale = longest / Math.max(bitmap.width, bitmap.height)
-    const canvas = new OffscreenCanvas(
-      Math.round(bitmap.width * scale),
-      Math.round(bitmap.height * scale),
-    )
-    const ctx = canvas.getContext('2d')!
-    if (settings.background === 'solid') {
-      ctx.fillStyle = settings.backdrop ?? '#ffffff'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
+    const stills: Blob[] = []
+    for (const frame of frames) {
+      const bitmap = await page.capture(frame)
+      const canvas = new OffscreenCanvas(width, Math.round((width * bitmap.height) / bitmap.width))
+      const ctx = canvas.getContext('2d')!
+      if (settings.background === 'solid') {
+        ctx.fillStyle = settings.backdrop ?? '#ffffff'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+      }
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      bitmap.close()
+      stills.push(await canvas.convertToBlob({ type: 'image/png' }))
     }
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close()
-    return await canvas.convertToBlob({ type: 'image/png' })
+    return stills
   } finally {
     page.close()
   }

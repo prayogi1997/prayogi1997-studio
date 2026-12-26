@@ -5,10 +5,12 @@ import { t, useLanguage } from './lib/i18n'
 // Each app loads only when it is opened.
 const MotionApp = lazy(() => import('./components/MotionApp'))
 const VectorApp = lazy(() => import('./vector/VectorApp'))
+const UploadApp = lazy(() => import('./upload/UploadApp'))
 
 const PAGES = {
   '#/motion': { title: 'Prayogi1997 Html to Video Motion', Page: MotionApp },
   '#/vector': { title: 'Prayogi1997 Image to Vector', Page: VectorApp },
+  '#/upload': { title: 'Prayogi1997 Upload', Page: UploadApp },
 }
 
 function subscribe(onChange: () => void) {

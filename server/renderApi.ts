@@ -7,9 +7,10 @@ import path from 'node:path'
 import type { Plugin } from 'vite'
 import type { RenderJob, RenderRequest } from '../src/lib/renderJob.ts'
 import { getDimensions, MAX_DURATION, MAX_GRAIN, MIN_DURATION } from '../src/lib/video.ts'
-import { renderThumbnail, renderVideo } from './renderVideo.ts'
+import { renderStills, renderVideo } from './renderVideo.ts'
 
 const MAX_BODY_BYTES = 100 * 1024 * 1024
+const MAX_STILLS = 10
 
 interface ServerJob extends Omit<RenderJob, 'elapsed'> {
   html: string
@@ -28,7 +29,12 @@ class RequestError extends Error {
   }
 }
 
-async function readRequest(req: IncomingMessage): Promise<RenderRequest> {
+interface StillsRequest extends RenderRequest {
+  frames: number[]
+  width: number
+}
+
+async function readRequest(req: IncomingMessage): Promise<RenderRequest & Partial<StillsRequest>> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req) {
@@ -37,7 +43,7 @@ async function readRequest(req: IncomingMessage): Promise<RenderRequest> {
     chunks.push(chunk)
   }
   try {
-    const { html, name, settings: s } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    const { html, name, settings: s, frames, width } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     const isValid =
       typeof html === 'string' &&
       (name === undefined || (typeof name === 'string' && name.length <= 100)) &&
@@ -53,7 +59,7 @@ async function readRequest(req: IncomingMessage): Promise<RenderRequest> {
       s.grain >= 0 &&
       s.grain <= MAX_GRAIN &&
       !(s.background === 'transparent' && s.format === 'mp4')
-    if (isValid) return { html, name, settings: s }
+    if (isValid) return { html, name, settings: s, frames, width }
   } catch {
     // Falls through to the error below.
   }
@@ -66,6 +72,21 @@ const toFileName = (name = '') =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'video'
+
+function readStillsRequest({ frames, width, ...request }: RenderRequest & Partial<StillsRequest>) {
+  const { duration, fps, resolution, aspectRatio } = request.settings
+  const isInside = (value: unknown, max: number) =>
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max
+  const isValid =
+    Array.isArray(frames) &&
+    frames.length > 0 &&
+    frames.length <= MAX_STILLS &&
+    frames.every((frame) => isInside(frame, duration * fps - 1)) &&
+    isInside(width, getDimensions(resolution, aspectRatio).width) &&
+    width! >= 16
+  if (!isValid) throw new RequestError(400, 'The render settings are not valid.')
+  return { request, frames: frames!, width: width! }
+}
 
 export function createRenderHandler() {
   // Rendered one at a time, in order. Finished videos stay until they are removed.
@@ -180,14 +201,12 @@ export function createRenderHandler() {
     if (req.method !== 'GET' && req.headers.origin !== `http://${req.headers.host}`) {
       throw new RequestError(403, 'Renders can only be started from the app itself.')
     }
-    if (route === 'POST /thumbnail') {
-      const request = await readRequest(req)
+    if (route === 'POST /stills') {
+      const { request, frames, width } = readStillsRequest(await readRequest(req))
       if (isRunning) throw new RequestError(409, 'A video is still rendering.')
-      const { duration, fps, aspectRatio } = request.settings
-      const width = aspectRatio === '16:9' ? 480 : 270
-      const image = await renderThumbnail(request, Math.floor((duration * fps) / 2), width)
-      res.setHeader('Content-Type', 'image/png')
-      res.end(image)
+      const stills = await renderStills(request, frames, width)
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify(stills.map((still) => still.toString('base64'))))
       return
     }
     if (route === 'POST /') {

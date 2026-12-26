@@ -1,3 +1,4 @@
+import { FolderDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { IS_WEBSITE } from '../lib/website'
 import { t } from '../lib/i18n'
@@ -117,6 +118,20 @@ export function HomePage() {
         >
           <VectorPicture />
         </AppCard>
+        <li className="md:col-span-2">
+          <a
+            href="#/upload"
+            className="flex items-center gap-5 rounded-xl border border-line bg-panel p-5 transition-colors hover:border-cyan"
+          >
+            <FolderDown className="size-9 shrink-0 text-emerald-300" strokeWidth={1.5} aria-hidden />
+            <span>
+              <span className="block text-xl font-bold">{t('Upload package')}</span>
+              <span className="mt-1 block text-muted">
+                {t('Add titles and keywords to finished videos and vectors, and get one ZIP for stock sites.')}
+              </span>
+            </span>
+          </a>
+        </li>
       </ul>
       <p className="mt-6 text-sm text-muted">
         {IS_WEBSITE

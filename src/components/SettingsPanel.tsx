@@ -1,11 +1,13 @@
-import { RectangleHorizontal, RectangleVertical } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ClipboardCheck, Layers2, RectangleHorizontal, RectangleVertical } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { GREEN_SCREEN } from '../lib/video'
 import { IS_WEBSITE } from '../lib/website'
 import { useStudioStore } from '../store/useStudioStore'
+import { CheckDialog } from './CheckDialog'
 import { DurationField } from './DurationField'
 import { PresetField } from './PresetField'
 import { Segmented } from './Segmented'
+import { VariationsDialog } from './VariationsDialog'
 import { t, tr } from '../lib/i18n'
 
 const ASPECT_RATIOS = [
@@ -64,7 +66,12 @@ function Field({
   )
 }
 
+const toolButton =
+  'inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm transition-colors enabled:hover:bg-raised disabled:opacity-50 pointer-coarse:h-11'
+
 export function SettingsPanel() {
+  const isEmpty = useStudioStore((s) => !s.code.trim())
+  const [dialog, setDialog] = useState<'check' | 'variations' | null>(null)
   const settings = useStudioStore((s) => s.settings)
   const update = useStudioStore((s) => s.updateSettings)
 
@@ -73,9 +80,21 @@ export function SettingsPanel() {
       aria-labelledby="video-output"
       className="grid shrink-0 grid-cols-[4fr_5fr] gap-x-5 gap-y-3 border-t border-line px-4 pt-3 pb-4"
     >
-      <h2 id="video-output" className="col-span-2 text-base font-semibold">
-        {t('Video output')}
-      </h2>
+      <div className="col-span-2 flex flex-wrap items-center gap-2">
+        <h2 id="video-output" className="mr-auto text-base font-semibold">
+          {t('Video output')}
+        </h2>
+        <button type="button" disabled={isEmpty} onClick={() => setDialog('check')} className={toolButton}>
+          <ClipboardCheck className="size-4 text-emerald-300" aria-hidden />
+          {t('Check')}
+        </button>
+        <button type="button" disabled={isEmpty} onClick={() => setDialog('variations')} className={toolButton}>
+          <Layers2 className="size-4 text-violet" aria-hidden />
+          {t('Variations')}
+        </button>
+      </div>
+      {dialog === 'check' && <CheckDialog onClose={() => setDialog(null)} />}
+      {dialog === 'variations' && <VariationsDialog onClose={() => setDialog(null)} />}
       <Field label="Export preset" className="col-span-2">
         <PresetField />
       </Field>

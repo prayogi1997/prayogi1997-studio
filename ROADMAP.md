@@ -43,12 +43,12 @@
 
 ## Tahap 6 - Siap jual
 
-- [ ] 18. Cek siap upload: durasi 5-60 detik, resolusi, FPS, alpha, dan frame detik ke-5.
-- [ ] 19. Cek loop mulus dan ambil frame PNG/JPG.
-- [ ] 20. Metadata judul dan keyword, plus CSV Adobe Stock dan Shutterstock.
-- [ ] 21. Render massal variasi warna, teks, dan rasio.
-- [ ] 22. Pengecek kemiripan antarvariasi.
-- [ ] 23. Satu ZIP berisi EPS, SVG, JPG, video, dan CSV.
+- [x] 18. Cek siap upload: durasi 5-60 detik, resolusi, FPS, alpha, dan frame detik ke-5.
+- [x] 19. Cek loop mulus dan ambil frame PNG/JPG.
+- [x] 20. Metadata judul dan keyword, plus CSV Adobe Stock dan Shutterstock.
+- [x] 21. Render massal variasi warna, teks, dan rasio.
+- [x] 22. Pengecek kemiripan antarvariasi.
+- [x] 23. Satu ZIP berisi EPS, SVG, JPG, video, dan CSV.
 
 ## Tahap 7 - Perluasan
 
