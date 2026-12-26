@@ -8,6 +8,7 @@ import { IS_WEBSITE } from '../lib/website'
 import { usePlaybackStore } from '../store/usePlaybackStore'
 import { queueRender } from '../store/useRenderStore'
 import { useStudioStore } from '../store/useStudioStore'
+import { t } from '../lib/i18n'
 
 /**
  * The website keeps the chosen background and format. Only when no color was ever chosen, a green
@@ -16,7 +17,8 @@ import { useStudioStore } from '../store/useStudioStore'
 const templateBackground = ({ backdrop }: VideoSettings): Partial<VideoSettings> =>
   IS_WEBSITE ? { backdrop: backdrop ?? GREEN_SCREEN } : { background: 'transparent' }
 
-const STORAGE_ERROR = 'The browser could not open or change your saved videos. Check that the disk has free space.'
+const STORAGE_ERROR =
+  'The browser could not open or change your saved videos. Check that the disk has free space.'
 
 function Card({
   name,
@@ -36,7 +38,7 @@ function Card({
     <li className="relative">
       <button
         type="button"
-        aria-label={`Open ${name}`}
+        aria-label={t('Open {name}', { name })}
         onClick={onOpen}
         className="block w-full overflow-hidden rounded-lg border border-line bg-panel text-left transition-colors hover:border-cyan"
       >
@@ -136,11 +138,11 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
       <div className="flex h-full flex-col">
         <div className="flex shrink-0 items-center justify-between border-b border-line py-3 pr-3 pl-5">
           <h2 id="templates-title" className="text-lg font-bold">
-            Templates
+            {t('Templates')}
           </h2>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t('Close')}
             onClick={() => dialogRef.current?.close()}
             className="grid size-9 place-items-center rounded-lg hover:bg-raised"
           >
@@ -151,16 +153,16 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <p className="mb-4 text-sm text-muted">
             {IS_WEBSITE
-              ? 'These have no background of their own. Choose a color, or Transparent, under Video output.'
-              : 'These have a transparent background, so you can place them over another video.'}{' '}
-            Change the text and colors near the top of the code.
+              ? t('These have no background of their own. Choose a color, or Transparent, under Video output.')
+              : t('These have a transparent background, so you can place them over another video.')}{' '}
+            {t('Change the text and colors near the top of the code.')}
           </p>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {TEMPLATES.map((template) => (
               <Card
                 key={template.name}
                 name={template.name}
-                detail={`${template.duration} seconds`}
+                detail={t('{n} seconds', { n: template.duration })}
                 image={template.image}
                 onOpen={() =>
                   open(template.code, {
@@ -173,15 +175,15 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
           </ul>
 
           <div className="mt-8 mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-base font-semibold">Saved by you</h3>
+            <h3 className="text-base font-semibold">{t('Saved by you')}</h3>
             {code.trim() && (
               <form onSubmit={handleSave} className="flex min-w-0 gap-2">
                 <input
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   maxLength={60}
-                  aria-label="Name for the current code"
-                  placeholder="Name for the current code"
+                  aria-label={t('Name for the current code')}
+                  placeholder={t('Name for the current code')}
                   className="h-10 w-64 min-w-0 rounded-lg border border-line bg-inset px-3 text-sm placeholder:text-muted"
                 />
                 <button
@@ -189,7 +191,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                   disabled={!trimmedName}
                   className="h-10 rounded-lg bg-cyan px-4 text-sm font-semibold whitespace-nowrap text-desk transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {existing ? 'Replace saved' : 'Save'}
+                  {existing ? t('Replace saved') : t('Save')}
                 </button>
               </form>
             )}
@@ -197,12 +199,12 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
 
           {failed && (
             <p role="alert" className="mb-4 text-sm text-amber-300">
-              {STORAGE_ERROR}
+              {t(STORAGE_ERROR)}
             </p>
           )}
           {deleted && (
             <p role="status" className="mb-4 text-sm text-muted">
-              Deleted “{deleted.name}”.{' '}
+              {t('Deleted “{name}”.', { name: deleted.name })}{' '}
               <button
                 type="button"
                 className="font-semibold text-cyan underline"
@@ -210,7 +212,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                   if (await sync(putProject(deleted))) setDeleted(null)
                 }}
               >
-                Undo delete
+                {t('Undo delete')}
               </button>
             </p>
           )}
@@ -225,7 +227,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                     setSelected(event.target.checked ? projects.map((p) => p.id) : [])
                   }
                 />
-                Select all
+                {t('Select all')}
               </label>
               <button
                 type="button"
@@ -234,14 +236,14 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                 className="inline-flex h-10 items-center gap-2 rounded-lg bg-linear-to-r from-[#2f62f0] to-[#8b3df5] px-4 font-semibold text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Zap className="size-4 fill-current" aria-hidden />
-                {selected.length === 0 ? 'Render selected' : `Render selected (${selected.length})`}
+                {t('Render selected')}
+                {selected.length > 0 && ` (${selected.length})`}
               </button>
             </div>
           )}
           {projects.length === 0 ? (
             <p className="text-sm text-muted">
-              Nothing saved yet. Give the code in the editor a name and save it to open it again
-              later.
+              {t('Nothing saved yet. Give the code in the editor a name and save it to open it again later.')}
             </p>
           ) : (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -249,14 +251,14 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                 <Card
                   key={project.id}
                   name={project.name}
-                  detail={`${project.settings.duration} seconds, ${project.settings.aspectRatio}`}
+                  detail={`${t('{n} seconds', { n: project.settings.duration })}, ${project.settings.aspectRatio}`}
                   image={project.image}
                   onOpen={() => open(project.code, { ...DEFAULT_SETTINGS, ...project.settings })}
                 >
                   <label className="absolute top-2 left-2 grid size-9 cursor-pointer place-items-center rounded-lg bg-desk/80">
                     <input
                       type="checkbox"
-                      aria-label={`Select ${project.name}`}
+                      aria-label={t('Select {name}', { name: project.name })}
                       className="size-4 cursor-pointer accent-cyan"
                       checked={selected.includes(project.id)}
                       onChange={(event) =>
@@ -270,7 +272,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
                   </label>
                   <button
                     type="button"
-                    aria-label={`Delete ${project.name}`}
+                    aria-label={t('Delete {name}', { name: project.name })}
                     onClick={() => void handleDelete(project)}
                     className="absolute right-2 bottom-3 grid size-9 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink"
                   >

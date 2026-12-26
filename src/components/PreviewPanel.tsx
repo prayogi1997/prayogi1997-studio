@@ -5,6 +5,7 @@ import { getDimensions } from '../lib/video'
 import { usePlaybackStore } from '../store/usePlaybackStore'
 import { useStudioStore } from '../store/useStudioStore'
 import { PreviewStage } from './PreviewStage'
+import { t } from '../lib/i18n'
 
 const TYPING_PAUSE_MS = 400
 const RESTART_DELAY_MS = 100
@@ -72,12 +73,12 @@ export function PreviewPanel() {
 
   return (
     <section
-      aria-label="Live preview"
+      aria-label={t('Live preview')}
       className="flex min-h-[400px] min-w-0 flex-col gap-3 p-4 sm:px-5 lg:min-h-0"
     >
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-baseline gap-3">
-          <h2 className="text-base font-semibold">Live preview</h2>
+          <h2 className="text-base font-semibold">{t('Live preview')}</h2>
           <p data-testid="output-spec" className="text-sm text-muted tabular-nums">
             {width} × {height}, {fps} FPS
           </p>
@@ -93,7 +94,7 @@ export function PreviewPanel() {
             className={toolButton}
           >
             <RotateCcw className="size-4" aria-hidden />
-            Replay
+            {t('Replay')}
           </button>
           <button
             type="button"
@@ -102,7 +103,7 @@ export function PreviewPanel() {
             className={toolButton}
           >
             <Scan className="size-4" aria-hidden />
-            Safe zone
+            {t('Safe zone')}
           </button>
         </div>
       </div>
@@ -124,9 +125,9 @@ export function PreviewPanel() {
                 <ArrowRight className="size-5 text-muted" />
                 <SquarePlay className="size-12 text-violet" strokeWidth={1.25} />
               </div>
-              <p className="text-lg font-semibold text-balance">Nothing to preview yet</p>
+              <p className="text-lg font-semibold text-balance">{t('Nothing to preview yet')}</p>
               <p className="mt-1 text-sm text-balance text-muted">
-                Type or paste your code in the editor to see it here
+                {t('Type or paste your code in the editor to see it here')}
               </p>
             </div>
           ) : (
@@ -150,7 +151,7 @@ export function PreviewPanel() {
 
       {errorMessage && (
         <p role="alert" className="text-sm break-words text-amber-300">
-          Error in your code: {errorMessage}
+          {t('Error in your code: {error}', { error: errorMessage })}
         </p>
       )}
     </section>

@@ -10,10 +10,11 @@ import {
   removeRender,
   useRenderStore,
 } from '../store/useRenderStore'
+import { t, trError } from '../lib/i18n'
 
 function formatTimeLeft(seconds: number) {
-  if (seconds < 60) return `about ${Math.max(1, Math.round(seconds))} sec left`
-  return `about ${Math.round(seconds / 60)} min left`
+  if (seconds < 60) return t('about {n} sec left', { n: Math.max(1, Math.round(seconds)) })
+  return t('about {n} min left', { n: Math.round(seconds / 60) })
 }
 
 function formatSize(bytes: number) {
@@ -22,30 +23,32 @@ function formatSize(bytes: number) {
 
 function describeSettings({ settings }: RenderJob) {
   const { width, height } = getDimensions(settings.resolution, settings.aspectRatio)
-  return `${settings.format.toUpperCase()}, ${width} × ${height}, ${settings.fps} FPS, ${settings.duration} sec`
+  const { fps, duration } = settings
+  const format = settings.format.toUpperCase()
+  return t('{format}, {width} × {height}, {fps} FPS, {duration} sec', { format, width, height, fps, duration })
 }
 
 function JobDetails({ job }: { job: RenderJob }) {
   if (job.status === 'queued') {
-    return <p className="flex-1 text-muted tabular-nums">Waiting, {describeSettings(job)}</p>
+    return <p className="flex-1 text-muted tabular-nums">{t('Waiting')}, {describeSettings(job)}</p>
   }
   if (job.status === 'failed') {
     return (
       <p role="alert" className="flex-1 text-amber-300">
-        The video could not be rendered. {job.error}
+        {t('The video could not be rendered.')} {trError(job.error ?? '')}
       </p>
     )
   }
   if (job.status === 'done') {
     return (
       <div role="status" className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-        <p className="font-semibold text-emerald-300">Your video is ready</p>
+        <p className="font-semibold text-emerald-300">{t('Your video is ready')}</p>
         <p className="text-muted tabular-nums">
           {describeSettings(job)}, {formatSize(job.fileSize ?? 0)}
         </p>
         {job.codeError && (
           <p className="text-amber-300">
-            Check the video: your code reported an error ({job.codeError})
+            {t('Check the video: your code reported an error ({error})', { error: job.codeError })}
           </p>
         )}
       </div>
@@ -57,14 +60,14 @@ function JobDetails({ job }: { job: RenderJob }) {
     <>
       <p className="tabular-nums">
         {job.status === 'finishing'
-          ? 'Saving the video'
-          : `Rendering frame ${framesDone} of ${framesTotal}`}
+          ? t('Saving the video')
+          : t('Rendering frame {n} of {total}', { n: framesDone, total: framesTotal })}
         {job.status === 'rendering' && timeLeft !== null && (
           <span className="text-muted">, {formatTimeLeft(timeLeft)}</span>
         )}
       </p>
       <progress
-        aria-label="Render progress"
+        aria-label={t('Render progress')}
         value={framesDone}
         max={framesTotal}
         className="h-1.5 min-w-32 flex-1 appearance-none overflow-hidden rounded-full bg-raised [&::-moz-progress-bar]:bg-violet [&::-webkit-progress-bar]:bg-raised [&::-webkit-progress-value]:bg-violet"
@@ -98,24 +101,24 @@ export function RenderStatus() {
           role="alert"
           className="shrink-0 border-b border-line px-4 py-2.5 text-sm text-amber-300 sm:px-5"
         >
-          {requestError}
+          {trError(requestError)}
         </p>
       )}
       {isWorking && (
         <p className="shrink-0 px-4 pt-2.5 text-sm text-muted sm:px-5">
           {IS_TOUCH
-            ? 'Keep this page open and the screen on. The video may pause while you use another app.'
-            : 'Keep this page open. You can use other tabs in the meantime.'}
+            ? t('Keep this page open and the screen on. The video may pause while you use another app.')
+            : t('Keep this page open. You can use other tabs in the meantime.')}
         </p>
       )}
       {jobs.length > 0 && (
         <ul
           ref={listRef}
-          aria-label="Render queue"
+          aria-label={t('Render queue')}
           className="max-h-[156px] shrink-0 divide-y divide-line overflow-y-auto border-b border-line text-sm"
         >
           {jobs.map((job) => {
-            const name = job.name ?? 'Untitled video'
+            const name = job.name ?? t('Untitled video')
             return (
               <li
                 key={job.id}
@@ -129,29 +132,29 @@ export function RenderStatus() {
                   <a
                     href={job.url}
                     target="_blank"
-                    aria-label={`Play ${name}`}
+                    aria-label={t('Play {name}', { name })}
                     className={rowButton}
                   >
                     <Play className="size-4 fill-current" aria-hidden />
-                    Play
+                    {t('Play')}
                   </a>
                 )}
                 {job.status === 'done' && (
                   <a
                     href={downloadUrl(job)}
                     download={job.fileName}
-                    aria-label={`Download ${name}`}
+                    aria-label={t('Download {name}', { name })}
                     className={rowButton}
                   >
                     <Download className="size-4 text-emerald-300" aria-hidden />
-                    Download
+                    {t('Download')}
                   </a>
                 )}
                 {isFinished(job) ? (
                   <button
                     type="button"
-                    aria-label={`Remove ${name} from the list`}
-                    title="Remove from the list"
+                    aria-label={t('Remove {name} from the list', { name })}
+                    title={t('Remove from the list')}
                     onClick={() => void removeRender(job)}
                     className="grid size-8 pointer-coarse:size-11 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
                   >
@@ -160,11 +163,11 @@ export function RenderStatus() {
                 ) : (
                   <button
                     type="button"
-                    aria-label={`Cancel ${name}`}
+                    aria-label={t('Cancel {name}', { name })}
                     onClick={() => void removeRender(job)}
                     className={rowButton}
                   >
-                    Cancel
+                    {t('Cancel')}
                   </button>
                 )}
               </li>

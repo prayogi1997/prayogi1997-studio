@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Segmented } from '../components/Segmented'
 import { type Artboard, COLOR_COUNTS } from './options'
 import { updateOptions, useVectorStore } from './useVectorStore'
+import { t, tr } from '../lib/i18n'
 
 const COLORS = COLOR_COUNTS.map((value) => ({ value, label: String(value) }))
 const DETAILS = [
@@ -37,9 +38,9 @@ const ARTBOARDS: { value: Artboard; label: string }[] = [
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-sm text-muted">{label}</span>
+      <span className="text-sm text-muted">{tr(label)}</span>
       {children}
-      {hint && <p className="text-sm text-muted">{hint}</p>}
+      {hint && <p className="text-sm text-muted">{tr(hint)}</p>}
     </div>
   )
 }
@@ -53,13 +54,13 @@ export function VectorSettings() {
     <section aria-labelledby="vector-output" className="flex flex-col gap-5 p-4">
       <div>
         <h2 id="vector-output" className="text-base font-semibold">
-          Vector output
+          {t('Vector output')}
         </h2>
-        <p className="mt-1 text-sm text-muted">Changes apply to all pictures right away.</p>
+        <p className="mt-1 text-sm text-muted">{t('Changes apply to all pictures right away.')}</p>
       </div>
       <Field label="Color mode">
         <Segmented
-          label="Color mode"
+          label={t('Color mode')}
           options={COLOR_MODES}
           value={singleColor ? 'single' : 'full'}
           onChange={(mode) => updateOptions({ singleColor: mode === 'single' ? '#000000' : null })}
@@ -73,12 +74,12 @@ export function VectorSettings() {
             onChange={(event) => updateOptions({ singleColor: event.target.value })}
             className="h-10 w-16 cursor-pointer rounded-lg border border-line bg-inset p-1"
           />
-          Color of the silhouette
+          {t('Color of the silhouette')}
         </label>
       ) : (
         <Field label="Most colors to use" hint="Fewer colors give simpler shapes.">
           <Segmented
-            label="Most colors to use"
+            label={t('Most colors to use')}
             options={COLORS}
             value={options.colors}
             onChange={(colors) => updateOptions({ colors })}
@@ -95,7 +96,7 @@ export function VectorSettings() {
           }
         >
           <Segmented
-            label="Gradients"
+            label={t('Gradients')}
             options={GRADIENTS}
             value={options.gradients ? 'smooth' : 'flat'}
             onChange={(value) => updateOptions({ gradients: value === 'smooth' })}
@@ -104,7 +105,7 @@ export function VectorSettings() {
       )}
       <Field label="Detail" hint="Low also removes small spots.">
         <Segmented
-          label="Detail"
+          label={t('Detail')}
           options={DETAILS}
           value={options.detail}
           onChange={(detail) => updateOptions({ detail })}
@@ -112,7 +113,7 @@ export function VectorSettings() {
       </Field>
       <Field label="Background" hint={BACKGROUND_HINTS[background]}>
         <Segmented
-          label="Background"
+          label={t('Background')}
           options={BACKGROUNDS}
           value={background}
           onChange={(value) =>
@@ -122,14 +123,14 @@ export function VectorSettings() {
       </Field>
       <Field label="Artboard" hint="Always 16 megapixels, enough for Shutterstock and Adobe Stock.">
         <select
-          aria-label="Artboard"
+          aria-label={t('Artboard')}
           value={options.artboard}
           onChange={(event) => updateOptions({ artboard: event.target.value as Artboard })}
           className="h-10 rounded-lg border border-line bg-inset px-3 text-sm pointer-coarse:h-12 pointer-coarse:text-base"
         >
           {ARTBOARDS.map(({ value, label }) => (
             <option key={value} value={value}>
-              {label}
+              {tr(label)}
             </option>
           ))}
         </select>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
 import { HomePage } from './components/HomePage'
+import { t, useLanguage } from './lib/i18n'
 
 // Each app loads only when it is opened.
 const MotionApp = lazy(() => import('./components/MotionApp'))
@@ -16,6 +17,7 @@ function subscribe(onChange: () => void) {
 }
 
 export function App() {
+  const language = useLanguage()
   const hash = useSyncExternalStore(subscribe, () => location.hash)
   const page = hash in PAGES ? PAGES[hash as keyof typeof PAGES] : null
 
@@ -23,10 +25,11 @@ export function App() {
     document.title = page?.title ?? 'Prayogi1997'
   }, [page])
 
-  if (!page) return <HomePage />
+  if (!page) return <HomePage key={language} />
   return (
-    <Suspense fallback={<p className="p-5 text-sm text-muted">Loading…</p>}>
-      <page.Page />
+    <Suspense fallback={<p className="p-5 text-sm text-muted">{t('Loading…')}</p>}>
+      {/* The key draws every text again in the new language. */}
+      <page.Page key={language} />
     </Suspense>
   )
 }

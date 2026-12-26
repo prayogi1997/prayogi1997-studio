@@ -5,6 +5,12 @@ const PORT = Number(process.env.TEST_PORT ?? 5199)
 // `npm test` checks the source. Set PORTABLE_APP to an extracted "app" folder to check that.
 const portable = process.env.PORTABLE_APP
 
+/** The tests read the English texts. */
+const inEnglish = (port: number) => ({
+  origin: `http://localhost:${port}`,
+  localStorage: [{ name: 'language', value: 'en' }],
+})
+
 export default defineConfig({
   testDir: 'tests',
   timeout: 60_000,
@@ -13,6 +19,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     channel: 'chrome',
     viewport: { width: 1600, height: 900 },
+    storageState: { cookies: [], origins: [inEnglish(PORT), inEnglish(PORT + 1)] },
   },
   webServer: [
     {

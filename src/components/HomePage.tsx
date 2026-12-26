@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { IS_WEBSITE } from '../lib/website'
+import { t } from '../lib/i18n'
+import { LanguageSwitch } from './LanguageSwitch'
 
 function MotionPicture() {
   return (
@@ -90,33 +92,36 @@ function AppCard({
 export function HomePage() {
   return (
     <main className="mx-auto flex min-h-full max-w-5xl flex-col justify-center px-5 py-10">
-      <div className="flex items-center gap-4">
-        <img src="/favicon.svg" alt="" className="h-16 w-auto" />
+      <div className="flex items-center gap-4 max-sm:gap-3">
+        <img src="/favicon.svg" alt="" className="h-16 w-auto max-sm:h-12" />
         <div>
-          <h1 className="text-3xl leading-tight font-bold">Prayogi1997</h1>
-          <p className="text-muted">Choose what you want to make.</p>
+          <h1 className="text-3xl leading-tight font-bold max-sm:text-2xl">Prayogi1997</h1>
+          <p className="text-muted">{t('Choose what you want to make.')}</p>
         </div>
+        <LanguageSwitch className="ml-auto self-start" />
       </div>
       <ul className="mt-8 grid gap-5 md:grid-cols-2">
         <AppCard
           href="#/motion"
           name="Html to Video Motion"
-          description="Turn HTML or a draw() script into a video."
-          output="MP4 and MOV, also with a transparent background"
+          description={t('Turn HTML or a draw() script into a video.')}
+          output={t('MP4 and MOV, also with a transparent background')}
         >
           <MotionPicture />
         </AppCard>
         <AppCard
           href="#/vector"
           name="Image to Vector"
-          description="Turn logos and illustrations into clean vector shapes."
-          output="EPS and SVG, many pictures at once"
+          description={t('Turn logos and illustrations into clean vector shapes.')}
+          output={t('EPS and SVG, many pictures at once')}
         >
           <VectorPicture />
         </AppCard>
       </ul>
       <p className="mt-6 text-sm text-muted">
-        Everything runs on this {IS_WEBSITE ? 'device' : 'computer'}. Your files are not uploaded anywhere.
+        {IS_WEBSITE
+          ? t('Everything runs on this device. Your files are not uploaded anywhere.')
+          : t('Everything runs on this computer. Your files are not uploaded anywhere.')}
       </p>
     </main>
   )

@@ -5,6 +5,7 @@ import { formatTime } from '../lib/video'
 import { togglePlay, usePlaybackStore } from '../store/usePlaybackStore'
 import { useStudioStore } from '../store/useStudioStore'
 import { STAGE_ID } from './PreviewPanel'
+import { t } from '../lib/i18n'
 
 const iconButton =
   'grid size-9 shrink-0 place-items-center rounded-lg transition-colors enabled:hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45'
@@ -71,15 +72,15 @@ export function Timeline() {
 
   return (
     <section
-      aria-label="Timeline controls"
+      aria-label={t('Timeline controls')}
       className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-4 border-t border-line bg-panel px-4 py-4 sm:px-5"
     >
       <div className="flex items-center gap-3">
         <button
           type="button"
           disabled={isEmpty}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-          title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
+          aria-label={isPlaying ? t('Pause') : t('Play')}
+          title={isPlaying ? t('Pause (Space)') : t('Play (Space)')}
           onClick={() => togglePlay(duration)}
           className="grid size-14 shrink-0 place-items-center rounded-xl bg-raised transition-colors enabled:hover:bg-line disabled:cursor-not-allowed disabled:text-muted"
         >
@@ -94,8 +95,8 @@ export function Timeline() {
             <button
               type="button"
               disabled={isEmpty}
-              aria-label="Go to start"
-              title="Go to start"
+              aria-label={t('Go to start')}
+              title={t('Go to start')}
               onClick={() => seek(0)}
               className={iconButton}
             >
@@ -104,8 +105,8 @@ export function Timeline() {
             <button
               type="button"
               disabled={isEmpty}
-              aria-label="Go to end"
-              title="Go to end"
+              aria-label={t('Go to end')}
+              title={t('Go to end')}
               onClick={() => {
                 setPlaying(false)
                 seek(duration)
@@ -117,8 +118,8 @@ export function Timeline() {
             <button
               type="button"
               disabled={isEmpty}
-              aria-label="Loop"
-              title="Loop"
+              aria-label={t('Loop')}
+              title={t('Loop')}
               aria-pressed={loop}
               onClick={toggleLoop}
               className={`${iconButton} aria-pressed:text-cyan`}
@@ -150,8 +151,8 @@ export function Timeline() {
         <input
           type="range"
           disabled={isEmpty}
-          aria-label="Timeline"
-          aria-valuetext={`${formatTime(time)} of ${formatTime(duration)}`}
+          aria-label={t('Timeline')}
+          aria-valuetext={t('{time} of {duration}', { time: formatTime(time), duration: formatTime(duration) })}
           min={0}
           max={totalFrames}
           value={Math.round(time * fps)}
@@ -168,13 +169,13 @@ export function Timeline() {
 
       <div className="ml-auto flex items-center gap-3 lg:ml-0">
         <span className="hidden text-sm whitespace-nowrap text-muted tabular-nums sm:inline">
-          {totalFrames} frames
+          {t('{n} frames', { n: totalFrames })}
         </span>
         <button
           type="button"
           disabled={isEmpty}
-          aria-label="Full screen"
-          title="Full screen (Esc to leave)"
+          aria-label={t('Full screen')}
+          title={t('Full screen (Esc to leave)')}
           onClick={(event) => {
             // Otherwise Space would press this button again instead of playing.
             event.currentTarget.blur()

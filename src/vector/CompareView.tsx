@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
 import type { Picture } from './useVectorStore'
+import { t } from '../lib/i18n'
 
 interface CompareViewProps {
   picture: Picture
@@ -77,7 +78,7 @@ export function CompareView({ picture, zoom, showOutline }: CompareViewProps) {
         {traced && (
           <img
             src={showOutline ? outline : traced}
-            alt="Vector result"
+            alt={t('Vector result')}
             draggable={false}
             className="absolute max-w-none"
             style={place}
@@ -87,18 +88,18 @@ export function CompareView({ picture, zoom, showOutline }: CompareViewProps) {
       <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${divider}%)` }}>
         <img
           src={original}
-          alt="Original"
+          alt={t('Original')}
           draggable={false}
           className="absolute max-w-none object-contain"
           style={place}
         />
       </div>
-      <span className={`${tag} left-3`}>Vector</span>
-      <span className={`${tag} right-3`}>Original</span>
+      <span className={`${tag} left-3`}>{t('Vector')}</span>
+      <span className={`${tag} right-3`}>{t('Original')}</span>
       <div
         role="slider"
         tabIndex={0}
-        aria-label="Compare the vector with the original"
+        aria-label={t('Compare the vector with the original')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(divider)}

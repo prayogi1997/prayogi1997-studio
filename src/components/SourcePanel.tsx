@@ -5,6 +5,7 @@ import { IS_TOUCH } from '../lib/website'
 import type { CodeEditorHandle } from './CodeEditor'
 import { TemplatesDialog } from './TemplatesDialog'
 import { TouchEditor } from './TouchEditor'
+import { t } from '../lib/i18n'
 
 // The editor is large, so the rest of the app shows up first.
 const CodeEditor = lazy(() => import('./CodeEditor'))
@@ -53,21 +54,21 @@ export function SourcePanel() {
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
         <h2 id="source-code" className="flex items-center gap-2 text-base font-semibold">
           <CodeXml className="size-4 text-cyan" aria-hidden />
-          Code
+          {t('Code')}
         </h2>
         <div className="flex gap-1">
           <button type="button" className={actionButton} onClick={() => setShowTemplates(true)}>
             <LayoutGrid className="size-4" aria-hidden />
-            Templates
+            {t('Templates')}
           </button>
           <button type="button" className={actionButton} onClick={handlePaste}>
             <ClipboardPaste className="size-4" aria-hidden />
-            Paste
+            {t('Paste')}
           </button>
           {code === '' && cleared !== '' ? (
             <button type="button" className={actionButton} onClick={() => setCode(cleared)}>
               <Undo2 className="size-4" aria-hidden />
-              Undo clear
+              {t('Undo clear')}
             </button>
           ) : (
             <button
@@ -77,7 +78,7 @@ export function SourcePanel() {
               onClick={handleClear}
             >
               <Trash2 className="size-4" aria-hidden />
-              Clear
+              {t('Clear')}
             </button>
           )}
         </div>
@@ -86,14 +87,14 @@ export function SourcePanel() {
       {showTemplates && <TemplatesDialog onClose={() => setShowTemplates(false)} />}
       {replaced && (
         <div role="status" className="flex items-center gap-1 bg-raised py-1 pr-2 pl-4 text-sm">
-          <span className="mr-auto">Your previous code was replaced.</span>
+          <span className="mr-auto">{t('Your previous code was replaced.')}</span>
           <button type="button" className={`${actionButton} text-cyan`} onClick={undoOpen}>
             <Undo2 className="size-4" aria-hidden />
-            Undo
+            {t('Undo')}
           </button>
           <button
             type="button"
-            aria-label="Dismiss"
+            aria-label={t('Dismiss')}
             className={actionButton}
             onClick={dismissReplaced}
           >
@@ -103,29 +104,28 @@ export function SourcePanel() {
       )}
       {saveFailed && (
         <p role="alert" className="bg-inset px-4 pt-3 text-sm text-amber-300">
-          Autosave failed, probably because the code is too large. Keep a copy before you close this
-          page.
+          {t('Autosave failed, probably because the code is too large. Keep a copy before you close this page.')}
         </p>
       )}
       {pasteError && (
         <p role="alert" className="bg-inset px-4 pt-3 text-sm text-amber-300">
           {IS_TOUCH
-            ? 'The browser blocked clipboard access. Hold your finger on the text box below and choose Paste.'
-            : 'The browser blocked clipboard access. Click the editor and press Ctrl+V instead.'}
+            ? t('The browser blocked clipboard access. Hold your finger on the text box below and choose Paste.')
+            : t('The browser blocked clipboard access. Click the editor and press Ctrl+V instead.')}
         </p>
       )}
 
       <div className="min-h-0 flex-1 bg-inset">
         {IS_TOUCH ? (
-          <TouchEditor value={code} onChange={setCode} label="Code" placeholder={PLACEHOLDER} />
+          <TouchEditor value={code} onChange={setCode} label={t('Code')} placeholder={t(PLACEHOLDER)} />
         ) : (
-          <Suspense fallback={<p className="p-4 text-sm text-muted">Loading the editor…</p>}>
+          <Suspense fallback={<p className="p-4 text-sm text-muted">{t('Loading the editor…')}</p>}>
             <CodeEditor
               ref={editorRef}
               value={code}
               onChange={setCode}
-              label="Code"
-              placeholder={PLACEHOLDER}
+              label={t('Code')}
+              placeholder={t(PLACEHOLDER)}
             />
           </Suspense>
         )}

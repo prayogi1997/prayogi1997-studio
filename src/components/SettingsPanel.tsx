@@ -5,6 +5,7 @@ import { IS_WEBSITE } from '../lib/website'
 import { useStudioStore } from '../store/useStudioStore'
 import { DurationField } from './DurationField'
 import { Segmented } from './Segmented'
+import { t, tr } from '../lib/i18n'
 
 const ASPECT_RATIOS = [
   {
@@ -56,7 +57,7 @@ function Field({
 }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
-      <span className="text-sm text-muted">{label}</span>
+      <span className="text-sm text-muted">{tr(label)}</span>
       {children}
     </div>
   )
@@ -72,7 +73,7 @@ export function SettingsPanel() {
       className="grid shrink-0 grid-cols-[4fr_5fr] gap-x-5 gap-y-3 border-t border-line px-4 pt-3 pb-4"
     >
       <h2 id="video-output" className="col-span-2 text-base font-semibold">
-        Video output
+        {t('Video output')}
       </h2>
       <Field label="Duration" className="col-span-2">
         <DurationField
@@ -82,7 +83,7 @@ export function SettingsPanel() {
       </Field>
       <Field label="Aspect ratio" className="row-span-2">
         <Segmented
-          label="Aspect ratio"
+          label={t('Aspect ratio')}
           variant="cards"
           options={ASPECT_RATIOS}
           value={settings.aspectRatio}
@@ -91,7 +92,7 @@ export function SettingsPanel() {
       </Field>
       <Field label="Resolution">
         <Segmented
-          label="Resolution"
+          label={t('Resolution')}
           options={RESOLUTIONS}
           value={settings.resolution}
           onChange={(resolution) => update({ resolution })}
@@ -99,7 +100,7 @@ export function SettingsPanel() {
       </Field>
       <Field label="Background">
         <Segmented
-          label="Background"
+          label={t('Background')}
           options={BACKGROUNDS}
           value={settings.background}
           onChange={(background) => update({ background })}
@@ -115,7 +116,7 @@ export function SettingsPanel() {
       </Field>
       <Field label="Video format">
         <Segmented
-          label="Video format"
+          label={t('Video format')}
           options={FORMATS}
           value={settings.format}
           onChange={(format) => update({ format })}
@@ -123,7 +124,7 @@ export function SettingsPanel() {
       </Field>
       {IS_WEBSITE && settings.background === 'transparent' && (
         <p className="col-span-2 text-sm text-muted">
-          Transparent videos take longer to make and are large files.
+          {t('Transparent videos take longer to make and are large files.')}
         </p>
       )}
       {IS_WEBSITE && settings.background === 'solid' && (
@@ -131,7 +132,7 @@ export function SettingsPanel() {
           <div className="flex gap-2">
             <div className="flex-1">
               <Segmented<string>
-                label="Background color"
+                label={t('Background color')}
                 options={BACKDROPS}
                 value={settings.backdrop ?? '#ffffff'}
                 onChange={(backdrop) => update({ backdrop })}
@@ -139,7 +140,7 @@ export function SettingsPanel() {
             </div>
             <input
               type="color"
-              aria-label="Another background color"
+              aria-label={t('Another background color')}
               value={settings.backdrop ?? '#ffffff'}
               onChange={(event) => update({ backdrop: event.target.value })}
               className="h-auto min-h-9 w-20 cursor-pointer rounded-lg border border-line bg-inset p-1"
@@ -156,7 +157,7 @@ export function SettingsPanel() {
         className="col-span-2"
       >
         <Segmented
-          label="Film grain"
+          label={t('Film grain')}
           options={GRAINS}
           value={settings.grain}
           disabled={settings.background === 'transparent'}

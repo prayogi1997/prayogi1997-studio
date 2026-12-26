@@ -1,0 +1,245 @@
+/** English text: Indonesian text. */
+export const INDONESIAN = {
+  // Main menu and header
+  'Main menu': 'Menu utama',
+  Language: 'Bahasa',
+  'Choose what you want to make.': 'Pilih yang ingin Anda buat.',
+  'Turn HTML or a draw() script into a video.': 'Ubah HTML atau kode draw() menjadi video.',
+  'MP4 and MOV, also with a transparent background': 'MP4 dan MOV, bisa berlatar transparan',
+  'Turn logos and illustrations into clean vector shapes.':
+    'Ubah logo dan ilustrasi menjadi bentuk vektor yang rapi.',
+  'EPS and SVG, many pictures at once': 'EPS dan SVG, banyak gambar sekaligus',
+  'Everything runs on this device. Your files are not uploaded anywhere.':
+    'Semuanya diproses di perangkat ini. File Anda tidak diunggah ke mana pun.',
+  'Everything runs on this computer. Your files are not uploaded anywhere.':
+    'Semuanya diproses di komputer ini. File Anda tidak diunggah ke mana pun.',
+  'Loading…': 'Memuat…',
+  Download: 'Unduh',
+  'Download {name}': 'Unduh {name}',
+  'Render a video first': 'Render video dulu',
+  'Add your code first': 'Masukkan kode dulu',
+  'Add to queue': 'Tambah ke antrean',
+  'Render video': 'Render video',
+
+  // Render queue
+  'about {n} sec left': 'sekitar {n} detik lagi',
+  'about {n} min left': 'sekitar {n} menit lagi',
+  '{format}, {width} × {height}, {fps} FPS, {duration} sec':
+    '{format}, {width} × {height}, {fps} FPS, {duration} detik',
+  Waiting: 'Menunggu',
+  'The video could not be rendered.': 'Video gagal dirender.',
+  'Your video is ready': 'Video Anda sudah siap',
+  'Check the video: your code reported an error ({error})':
+    'Periksa videonya: ada error di kode Anda ({error})',
+  'Saving the video': 'Menyimpan video',
+  'Rendering frame {n} of {total}': 'Merender frame {n} dari {total}',
+  'Render progress': 'Kemajuan render',
+  'Keep this page open and the screen on. The video may pause while you use another app.':
+    'Biarkan halaman ini terbuka dan layar menyala. Render bisa berhenti sementara kalau Anda membuka aplikasi lain.',
+  'Keep this page open. You can use other tabs in the meantime.':
+    'Biarkan halaman ini terbuka. Anda boleh memakai tab lain selama menunggu.',
+  'Render queue': 'Antrean render',
+  'Untitled video': 'Video tanpa nama',
+  Play: 'Putar',
+  'Play {name}': 'Putar {name}',
+  'Remove {name} from the list': 'Hapus {name} dari daftar',
+  'Remove from the list': 'Hapus dari daftar',
+  Cancel: 'Batal',
+  'Cancel {name}': 'Batalkan {name}',
+
+  // Preview and timeline
+  'Live preview': 'Preview',
+  Replay: 'Ulangi',
+  'Safe zone': 'Area aman',
+  'Nothing to preview yet': 'Belum ada yang ditampilkan',
+  'Type or paste your code in the editor to see it here':
+    'Ketik atau tempel kode di editor untuk melihatnya di sini',
+  'Error in your code: {error}': 'Error di kode Anda: {error}',
+  'Animation preview': 'Preview animasi',
+  'Timeline controls': 'Kontrol timeline',
+  Pause: 'Jeda',
+  'Pause (Space)': 'Jeda (Spasi)',
+  'Play (Space)': 'Putar (Spasi)',
+  'Go to start': 'Ke awal',
+  'Go to end': 'Ke akhir',
+  Loop: 'Loop',
+  Timeline: 'Timeline',
+  '{time} of {duration}': '{time} dari {duration}',
+  '{n} frames': '{n} frame',
+  'Full screen': 'Layar penuh',
+  'Full screen (Esc to leave)': 'Layar penuh (Esc untuk keluar)',
+
+  // Code
+  Code: 'Kode',
+  Templates: 'Template',
+  Paste: 'Tempel',
+  Clear: 'Hapus',
+  'Undo clear': 'Batal hapus',
+  'Paste an HTML page or a draw() script here': 'Tempel halaman HTML atau kode draw() di sini',
+  'Your previous code was replaced.': 'Kode sebelumnya diganti.',
+  Undo: 'Urungkan',
+  Dismiss: 'Tutup pesan',
+  'Autosave failed, probably because the code is too large. Keep a copy before you close this page.':
+    'Simpan otomatis gagal, mungkin karena kodenya terlalu besar. Simpan salinannya sebelum menutup halaman ini.',
+  'The browser blocked clipboard access. Hold your finger on the text box below and choose Paste.':
+    'Browser memblokir akses clipboard. Tekan lama kotak teks di bawah, lalu pilih Tempel.',
+  'The browser blocked clipboard access. Click the editor and press Ctrl+V instead.':
+    'Browser memblokir akses clipboard. Klik editor, lalu tekan Ctrl+V.',
+  'Loading the editor…': 'Memuat editor…',
+
+  // Video output
+  'Video output': 'Hasil video',
+  Duration: 'Durasi',
+  'Duration presets': 'Pilihan durasi',
+  'Any length from {min} to {max} seconds': 'Bebas, dari {min} sampai {max} detik',
+  'Custom duration in seconds, {min} to {max}': 'Durasi bebas dalam detik, {min} sampai {max}',
+  sec: 'detik',
+  'Aspect ratio': 'Rasio',
+  Resolution: 'Resolusi',
+  Background: 'Latar',
+  Solid: 'Warna',
+  Transparent: 'Transparan',
+  'Video format': 'Format video',
+  'Transparent videos take longer to make and are large files.':
+    'Video transparan lebih lama dibuat dan filenya besar.',
+  'Background color': 'Warna latar',
+  'Another background color': 'Warna latar lain',
+  White: 'Putih',
+  'Green screen': 'Green screen',
+  'Film grain': 'Film grain',
+  'Film grain (solid background only)': 'Film grain (hanya untuk latar berwarna)',
+  'Film grain (smooths gradients, only in the rendered video)':
+    'Film grain (menghaluskan gradasi, hanya di video hasil)',
+  Off: 'Mati',
+  Light: 'Tipis',
+  Medium: 'Sedang',
+  Strong: 'Kuat',
+
+  // Templates and saved videos
+  'The browser could not open or change your saved videos. Check that the disk has free space.':
+    'Browser tidak bisa membuka atau mengubah video tersimpan. Pastikan penyimpanan masih cukup.',
+  'Open {name}': 'Buka {name}',
+  Close: 'Tutup',
+  'These have no background of their own. Choose a color, or Transparent, under Video output.':
+    'Template ini tidak punya latar sendiri. Pilih warna, atau Transparan, di Hasil video.',
+  'These have a transparent background, so you can place them over another video.':
+    'Template ini berlatar transparan, jadi bisa ditaruh di atas video lain.',
+  'Change the text and colors near the top of the code.':
+    'Ubah teks dan warnanya di bagian atas kode.',
+  '{n} seconds': '{n} detik',
+  'Saved by you': 'Simpanan Anda',
+  'Name for the current code': 'Nama untuk kode sekarang',
+  'Replace saved': 'Ganti simpanan',
+  Save: 'Simpan',
+  'Deleted “{name}”.': '“{name}” dihapus.',
+  'Undo delete': 'Batal hapus',
+  'Select all': 'Pilih semua',
+  'Render selected': 'Render yang dipilih',
+  'Nothing saved yet. Give the code in the editor a name and save it to open it again later.':
+    'Belum ada simpanan. Beri nama kode di editor, lalu simpan supaya bisa dibuka lagi nanti.',
+  'Select {name}': 'Pilih {name}',
+  'Delete {name}': 'Hapus {name}',
+
+  // Image to Vector
+  Fit: 'Pas',
+  '1 shape': '1 bentuk',
+  '{n} shapes': '{n} bentuk',
+  '1 color': '1 warna',
+  '{n} colors': '{n} warna',
+  '1 gradient': '1 gradasi',
+  '{n} gradients': '{n} gradasi',
+  'No result': 'Tidak ada hasil',
+  'Tracing…': 'Memproses…',
+  'Show outlines': 'Tampilkan garis',
+  'This EPS is larger than the 45 MB that Adobe Stock accepts. Use fewer colors or less detail.':
+    'EPS ini lebih besar dari 45 MB, batas Adobe Stock. Kurangi warna atau detailnya.',
+  'Show {name}': 'Tampilkan {name}',
+  Failed: 'Gagal',
+  'Remove {name}': 'Hapus {name}',
+  Remove: 'Hapus',
+  'Those files are not pictures. Choose PNG, JPG or WebP files.':
+    'File itu bukan gambar. Pilih file PNG, JPG, atau WebP.',
+  'The ZIP file could not be made.': 'File ZIP gagal dibuat.',
+  'Tracing, {done} of {total} done': 'Memproses, {done} dari {total} selesai',
+  'Download all (ZIP)': 'Unduh semua (ZIP)',
+  'Add pictures': 'Tambah gambar',
+  'Choose pictures': 'Pilih gambar',
+  ', or drop them here': ', atau seret ke sini',
+  'PNG, JPG or WebP. Logos, icons and flat illustrations work best. Photos become many small shapes.':
+    'PNG, JPG, atau WebP. Paling cocok untuk logo, ikon, dan ilustrasi berwarna rata. Foto menjadi banyak bentuk kecil.',
+  Pictures: 'Gambar',
+  Add: 'Tambah',
+  'Vector result': 'Hasil vektor',
+  Vector: 'Vektor',
+  Original: 'Asli',
+  'Compare the vector with the original': 'Bandingkan vektor dengan aslinya',
+  'Vector output': 'Hasil vektor',
+  'Changes apply to all pictures right away.': 'Perubahan langsung berlaku untuk semua gambar.',
+  'Color mode': 'Mode warna',
+  'Full color': 'Penuh warna',
+  'One color': 'Satu warna',
+  'Color of the silhouette': 'Warna siluet',
+  'Most colors to use': 'Batas jumlah warna',
+  'Fewer colors give simpler shapes.': 'Lebih sedikit warna, bentuknya lebih sederhana.',
+  Gradients: 'Gradasi',
+  Smooth: 'Halus',
+  'Flat colors': 'Warna rata',
+  'Soft color changes stay soft.': 'Perubahan warna yang halus tetap halus.',
+  'Soft color changes become visible steps. Choose Smooth to keep them soft.':
+    'Perubahan warna yang halus menjadi bertingkat. Pilih Halus supaya tetap halus.',
+  Detail: 'Detail',
+  'Low also removes small spots.': 'Rendah juga menghapus bintik kecil.',
+  Low: 'Rendah',
+  High: 'Tinggi',
+  Keep: 'Biarkan',
+  'Remove outside': 'Hapus luar',
+  'Remove all': 'Hapus semua',
+  'The background color stays.': 'Warna latar tetap ada.',
+  'The same color inside a frame, letters or shapes stays.':
+    'Warna yang sama di dalam bingkai, huruf, atau bentuk tetap ada.',
+  'The background color also disappears inside frames, letters and shapes.':
+    'Warna latar juga hilang di dalam bingkai, huruf, dan bentuk.',
+  Artboard: 'Artboard',
+  'Always 16 megapixels, enough for Shutterstock and Adobe Stock.':
+    'Selalu 16 megapiksel, cukup untuk Shutterstock dan Adobe Stock.',
+  'Same as picture': 'Sama seperti gambar',
+  Square: 'Persegi',
+  'Landscape 4:3': 'Mendatar 4:3',
+  'Portrait 3:4': 'Tegak 3:4',
+
+  // Errors of both renderers and of the tracing
+  'The renderer could not be loaded. Check the connection and try again.':
+    'Mesin render gagal dimuat. Periksa koneksi, lalu coba lagi.',
+  'The render service is not running. Open the app again with "Mulai Aplikasi", then try again.':
+    'Layanan render tidak berjalan. Buka lagi aplikasinya dengan "Mulai Aplikasi", lalu coba lagi.',
+  'This file could not be loaded for the video:': 'File ini tidak bisa dimuat untuk video:',
+  'This style sheet cannot be read for the video:': 'File CSS ini tidak bisa dibaca untuk video:',
+  'SVG animations with <animate> only work in the app for computers.':
+    'Animasi SVG dengan <animate> hanya bisa di aplikasi versi komputer.',
+  'Your code stopped responding. Check it for endless loops.':
+    'Kode Anda berhenti merespons. Periksa apakah ada perulangan tanpa akhir.',
+  'This browser is too old to make videos. Update it, or use Chrome.':
+    'Browser ini terlalu lama untuk membuat video. Perbarui, atau pakai Chrome.',
+  'This browser cannot make videos. Update it, or use Chrome.':
+    'Browser ini tidak bisa membuat video. Perbarui, atau pakai Chrome.',
+  'This device cannot make 4K videos. Choose 1080p.':
+    'Perangkat ini tidak bisa membuat video 4K. Pilih 1080p.',
+  'This device could not make the pictures of the video.':
+    'Perangkat ini gagal membuat gambar untuk video.',
+  'This device has too little free storage for the video.':
+    'Penyimpanan perangkat ini tidak cukup untuk videonya.',
+  'This computer ran out of memory. Close other programs and try again, or choose 1080p.':
+    'Memori komputer habis. Tutup program lain lalu coba lagi, atau pilih 1080p.',
+  'Google Chrome or Microsoft Edge is needed to render, but neither could start.':
+    'Render membutuhkan Google Chrome atau Microsoft Edge, tetapi keduanya tidak bisa dibuka.',
+  'FFmpeg is not available for this computer.': 'FFmpeg tidak tersedia untuk komputer ini.',
+  'FFmpeg could not write the video.': 'FFmpeg gagal menulis videonya.',
+  'The code is too large to render.': 'Kodenya terlalu besar untuk dirender.',
+  'The render settings are not valid.': 'Pengaturan rendernya tidak valid.',
+  'This picture is completely transparent.': 'Gambar ini sepenuhnya transparan.',
+  'This file could not be opened as a picture.': 'File ini tidak bisa dibuka sebagai gambar.',
+  'This picture is too small to trace.': 'Gambar ini terlalu kecil untuk diproses.',
+  'This picture could not be traced.': 'Gambar ini gagal diproses.',
+  'Nothing is left to trace. Keep the background, or choose more detail.':
+    'Tidak ada yang tersisa untuk diproses. Biarkan latarnya, atau pilih detail lebih tinggi.',
+}

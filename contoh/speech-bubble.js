@@ -142,7 +142,7 @@ function draw(svg, width, height, frame, progress) {
     }
     res += grp(translate(CX + 60 * U + 12 * U, CY - 60 * U + bob + 16 * U), el(path, { d: cp, fill: col(INK) }));
     res += grp(translate(CX + 60 * U, CY - 60 * U + bob), el(path, { d: cp, fill: col(LAV), stroke: col(INK), strokeWidth: 12 * U, strokeLinejoin: round }));
-    res += comicTxt(CX - 20 * U, CY - 10 * U + bob, 170 * U, col(PURPLE), Hmm, -3);
+    res += comicTxt(CX - 30 * U, CY - 10 * U + bob, 150 * U, col(PURPLE), Hmm, -3);
     for (k = 0; k < 3; k++) {
       dt = pulse(fract(t / 1.25 - k * 0.15) * 1.25, 0, 0.5);
       res += dot(CX + 260 * U + k * 60 * U, CY - 40 * U + bob - dt * 20 * U, 18 * U, NAVY);

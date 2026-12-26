@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePlaybackStore } from '../store/usePlaybackStore'
+import { t } from '../lib/i18n'
 
 interface PreviewStageProps {
   html: string
@@ -77,7 +78,7 @@ export function PreviewStage({
     <div ref={boxRef} className="absolute inset-0">
       <iframe
         ref={frameRef}
-        title="Animation preview"
+        title={t('Animation preview')}
         sandbox="allow-scripts"
         srcDoc={html}
         tabIndex={-1}

@@ -11,6 +11,7 @@ import {
   useVectorStore,
 } from './useVectorStore'
 import { VectorSettings } from './VectorSettings'
+import { t, tr, trError } from '../lib/i18n'
 
 const ZOOMS = [
   { value: 1, label: 'Fit' },
@@ -27,7 +28,8 @@ function formatSize(bytes: number) {
   return bytes < 1e6 ? `${Math.ceil(bytes / 1e3)} KB` : `${(bytes / 1e6).toFixed(1)} MB`
 }
 
-const count = (amount: number, noun: string) => `${amount} ${noun}${amount === 1 ? '' : 's'}`
+const count = (n: number, noun: 'shape' | 'color' | 'gradient') =>
+  n === 1 ? t(`1 ${noun}`) : t(`{n} ${noun}s`, { n })
 
 function Viewer({ picture }: { picture: Picture }) {
   const [zoom, setZoom] = useState(1)
@@ -43,8 +45,8 @@ function Viewer({ picture }: { picture: Picture }) {
             {result
               ? `${count(result.shapes, 'shape')}, ${count(result.colors, 'color')}, ${result.gradients ? `${count(result.gradients, 'gradient')}, ` : ''} ${result.width} × ${result.height}, EPS ${formatSize(result.eps.length)}`
               : status === 'failed'
-                ? 'No result'
-                : 'Tracing…'}
+                ? t('No result')
+                : t('Tracing…')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -56,7 +58,7 @@ function Viewer({ picture }: { picture: Picture }) {
               onClick={() => setZoom(value)}
               className={toolButton}
             >
-              {label}
+              {tr(label)}
             </button>
           ))}
           <button
@@ -66,13 +68,13 @@ function Viewer({ picture }: { picture: Picture }) {
             className={toolButton}
           >
             <Spline className="size-4" aria-hidden />
-            Show outlines
+            {t('Show outlines')}
           </button>
           {(['eps', 'svg'] as const).map((format) => (
             <button
               key={format}
               type="button"
-              aria-label={`Download ${format.toUpperCase()}`}
+              aria-label={t('Download {name}', { name: format.toUpperCase() })}
               disabled={status !== 'done'}
               onClick={() => downloadPicture(picture, format)}
               className={toolButton}
@@ -85,13 +87,12 @@ function Viewer({ picture }: { picture: Picture }) {
       </div>
       {error && (
         <p role="alert" className="px-5 pb-3 text-sm text-amber-300">
-          {error}
+          {trError(error)}
         </p>
       )}
       {result && result.eps.length > MAX_FILE_BYTES && (
         <p role="alert" className="px-5 pb-3 text-sm text-amber-300">
-          This EPS is larger than the 45 MB that Adobe Stock accepts. Use fewer colors or less
-          detail.
+          {t('This EPS is larger than the 45 MB that Adobe Stock accepts. Use fewer colors or less detail.')}
         </p>
       )}
       <div className="relative min-h-0 flex-1 border-t border-line">
@@ -109,7 +110,7 @@ function Tile({ picture, selected }: { picture: Picture; selected: boolean }) {
     <li className="group relative shrink-0">
       <button
         type="button"
-        aria-label={`Show ${name}`}
+        aria-label={t('Show {name}', { name })}
         aria-pressed={selected}
         title={name}
         onClick={() => selectPicture(id)}
@@ -119,7 +120,7 @@ function Tile({ picture, selected }: { picture: Picture; selected: boolean }) {
         {status !== 'done' && (
           <span className="absolute inset-0 grid place-items-center bg-desk/60">
             {status === 'failed' ? (
-              <TriangleAlert className="size-5 text-amber-300" aria-label="Failed" />
+              <TriangleAlert className="size-5 text-amber-300" aria-label={t('Failed')} />
             ) : (
               <LoaderCircle
                 className={`size-5 ${status === 'tracing' ? 'motion-safe:animate-spin' : 'opacity-40'}`}
@@ -131,8 +132,8 @@ function Tile({ picture, selected }: { picture: Picture; selected: boolean }) {
       </button>
       <button
         type="button"
-        aria-label={`Remove ${name}`}
-        title="Remove"
+        aria-label={t('Remove {name}', { name })}
+        title={t('Remove')}
         onClick={() => removePicture(id)}
         className="absolute top-1 right-1 grid size-6 place-items-center rounded-md bg-desk/85 pointer-coarse:size-9 hover:bg-raised"
       >
@@ -154,7 +155,7 @@ export default function VectorApp() {
 
   function add(files: FileList | null) {
     if (!files?.length) return
-    setNotice(addFiles(files) ? '' : 'Those files are not pictures. Choose PNG, JPG or WebP files.')
+    setNotice(addFiles(files) ? '' : t('Those files are not pictures. Choose PNG, JPG or WebP files.'))
   }
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     add(event.target.files)
@@ -183,12 +184,12 @@ export default function VectorApp() {
           type="button"
           disabled={done === 0 || isBusy}
           onClick={() =>
-            downloadAll(pictures).catch(() => setNotice('The ZIP file could not be made.'))
+            downloadAll(pictures).catch(() => setNotice(t('The ZIP file could not be made.')))
           }
           className={`${headerButton} bg-emerald-400 text-emerald-950 enabled:hover:bg-emerald-300`}
         >
           <FolderDown className="size-4" aria-hidden />
-          {isBusy ? `Tracing, ${done} of ${pictures.length} done` : 'Download all (ZIP)'}
+          {isBusy ? t('Tracing, {done} of {total} done', { done, total: pictures.length }) : t('Download all (ZIP)')}
         </button>
       </AppHeader>
       <input
@@ -196,7 +197,7 @@ export default function VectorApp() {
         type="file"
         accept="image/png,image/jpeg,image/webp,image/bmp,image/gif"
         multiple
-        aria-label="Add pictures"
+        aria-label={t('Add pictures')}
         className="hidden"
         onChange={handleChange}
       />
@@ -219,11 +220,11 @@ export default function VectorApp() {
               >
                 <ImagePlus className="mb-2 size-10 text-cyan" strokeWidth={1.25} aria-hidden />
                 <span className="text-xl font-bold">
-                  Choose pictures<span className="pointer-coarse:hidden">, or drop them here</span>
+                  {t('Choose pictures')}
+                  <span className="pointer-coarse:hidden">{t(', or drop them here')}</span>
                 </span>
                 <span className="max-w-md text-muted">
-                  PNG, JPG or WebP. Logos, icons and flat illustrations work best. Photos become
-                  many small shapes.
+                  {t('PNG, JPG or WebP. Logos, icons and flat illustrations work best. Photos become many small shapes.')}
                 </span>
               </button>
             )}
@@ -234,7 +235,7 @@ export default function VectorApp() {
         </div>
         {pictures.length > 0 && (
           <ul
-            aria-label="Pictures"
+            aria-label={t('Pictures')}
             className="flex shrink-0 gap-3 overflow-x-auto border-t border-line bg-panel p-4"
           >
             <li className="shrink-0">
@@ -244,7 +245,7 @@ export default function VectorApp() {
                 className="grid size-20 place-items-center content-center gap-1 rounded-lg border-2 border-dashed border-line text-sm transition-colors hover:border-cyan"
               >
                 <ImagePlus className="size-5 text-cyan" aria-hidden />
-                Add
+                {t('Add')}
               </button>
             </li>
             {pictures.map((picture) => (

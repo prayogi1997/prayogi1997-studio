@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from 'react'
+import { tr } from '../lib/i18n'
 
 interface SegmentedProps<T extends string | number> {
   label: string
@@ -45,7 +46,7 @@ export function Segmented<T extends string | number>({
             onChange={() => onChange(option.value)}
           />
           {option.icon}
-          {option.label}
+          {tr(option.label)}
         </label>
       ))}
     </div>

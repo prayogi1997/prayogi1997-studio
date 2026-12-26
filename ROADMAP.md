@@ -11,10 +11,10 @@
 
 ## Tahap 1 - Perbaikan
 
-- [ ] 1. Tanam font berlisensi bebas supaya hasil sama di semua perangkat. Pastikan termuat sebelum preview dan render.
-- [ ] 2. Pilihan Transparent + MOV jangan kembali ke Solid + MP4 saat template dibuka.
-- [ ] 3. Cari cara agar render tetap jalan saat pindah tab. Jika tidak memungkinkan, jelaskan alasannya.
-- [ ] 4. Pilihan bahasa ID/EN.
+- [x] 1. Tanam font berlisensi bebas supaya hasil sama di semua perangkat. Pastikan termuat sebelum preview dan render.
+- [x] 2. Pilihan Transparent + MOV jangan kembali ke Solid + MP4 saat template dibuka.
+- [x] 3. Cari cara agar render tetap jalan saat pindah tab. Jika tidak memungkinkan, jelaskan alasannya.
+- [x] 4. Pilihan bahasa ID/EN.
 
 ## Tahap 2 - Kerja harian
 
