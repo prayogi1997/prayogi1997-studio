@@ -1,5 +1,7 @@
-import { ClipboardPaste, CodeXml, LayoutGrid, Trash2, Undo2, X } from 'lucide-react'
+import { ClipboardPaste, LayoutGrid, Trash2, Undo2, X } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { setSourceTab, useSourceTab } from '../store/useSourceTab'
 import { useSaveFailed, useStudioStore } from '../store/useStudioStore'
 import { IS_TOUCH } from '../lib/website'
 import type { CodeEditorHandle } from './CodeEditor'
@@ -9,6 +11,9 @@ import { t } from '../lib/i18n'
 
 // The editor is large, so the rest of the app shows up first.
 const CodeEditor = lazy(() => import('./CodeEditor'))
+
+// It brings its own reader for JavaScript.
+const QuickEdit = lazy(() => import('./QuickEdit').then((file) => ({ default: file.QuickEdit })))
 
 const PLACEHOLDER = 'Paste an HTML page or a draw() script here'
 
@@ -25,6 +30,7 @@ export function SourcePanel() {
   const dismissReplaced = useStudioStore((s) => s.dismissReplaced)
   const saveFailed = useSaveFailed()
 
+  const { tab } = useSourceTab()
   const editorRef = useRef<CodeEditorHandle>(null)
   const [cleared, setCleared] = useState({ code: '', name: '' })
   const [showTemplates, setShowTemplates] = useState(false)
@@ -34,6 +40,7 @@ export function SourcePanel() {
     try {
       const text = await navigator.clipboard.readText()
       // Without a visible cursor, new code would end up in the middle of the old one.
+      flushSync(() => setSourceTab('code'))
       if (IS_TOUCH) openProject(text, {})
       else editorRef.current?.insert(text)
       setPasteError(false)
@@ -46,26 +53,39 @@ export function SourcePanel() {
     setCleared({ code, name: useStudioStore.getState().name })
     setCode('')
     setName('')
+    setSourceTab('code')
   }
 
   return (
     <section
-      aria-labelledby="source-code"
-      className="flex h-[420px] min-w-0 flex-col lg:h-auto lg:min-h-60 lg:flex-1"
+      aria-label={t('Code')}
+      className="@container flex h-[420px] min-w-0 flex-col lg:h-auto lg:min-h-80 lg:flex-1"
     >
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
-        <h2 id="source-code" className="flex items-center gap-2 text-base font-semibold">
-          <CodeXml className="size-4 text-cyan" aria-hidden />
-          {t('Code')}
-        </h2>
+        <div role="tablist" aria-label={t('Code')} className="flex h-full gap-4">
+          {(['quick', 'code'] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              id={`tab-${name}`}
+              aria-controls="source-content"
+              aria-selected={tab === name}
+              onClick={() => setSourceTab(name)}
+              className="border-y-2 border-transparent text-[15px] font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink aria-selected:border-b-cyan aria-selected:text-ink"
+            >
+              {name === 'quick' ? t('Quick edit') : t('Code')}
+            </button>
+          ))}
+        </div>
         <div className="flex gap-1">
           <button type="button" className={actionButton} onClick={() => setShowTemplates(true)}>
             <LayoutGrid className="size-4" aria-hidden />
-            {t('Templates')}
+            <span className="@max-[430px]:sr-only">{t('Templates')}</span>
           </button>
           <button type="button" className={actionButton} onClick={handlePaste}>
             <ClipboardPaste className="size-4" aria-hidden />
-            {t('Paste')}
+            <span className="@max-[520px]:sr-only">{t('Paste')}</span>
           </button>
           {code === '' && cleared.code !== '' ? (
             <button
@@ -77,7 +97,7 @@ export function SourcePanel() {
               }}
             >
               <Undo2 className="size-4" aria-hidden />
-              {t('Undo clear')}
+              <span className="@max-[520px]:sr-only">{t('Undo clear')}</span>
             </button>
           ) : (
             <button
@@ -87,7 +107,7 @@ export function SourcePanel() {
               onClick={handleClear}
             >
               <Trash2 className="size-4" aria-hidden />
-              {t('Clear')}
+              <span className="@max-[520px]:sr-only">{t('Clear')}</span>
             </button>
           )}
         </div>
@@ -124,20 +144,28 @@ export function SourcePanel() {
         </p>
       )}
 
-      <div className="min-h-0 flex-1 bg-inset">
-        {IS_TOUCH ? (
-          <TouchEditor value={code} onChange={setCode} label={t('Code')} placeholder={t(PLACEHOLDER)} />
-        ) : (
-          <Suspense fallback={<p className="p-4 text-sm text-muted">{t('Loading the editor…')}</p>}>
-            <CodeEditor
-              ref={editorRef}
-              value={code}
-              onChange={setCode}
-              label={t('Code')}
-              placeholder={t(PLACEHOLDER)}
-            />
+      <div id="source-content" role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-h-0 flex-1">
+        {tab === 'quick' && (
+          <Suspense fallback={<p className="p-4 text-sm text-muted">{t('Loading…')}</p>}>
+            <QuickEdit />
           </Suspense>
         )}
+        {/* The editor stays on the page, so it still knows what can be undone. */}
+        <div className={`h-full bg-inset ${tab === 'code' ? '' : 'hidden'}`}>
+          {IS_TOUCH ? (
+            <TouchEditor value={code} onChange={setCode} label={t('Code')} placeholder={t(PLACEHOLDER)} />
+          ) : (
+            <Suspense fallback={<p className="p-4 text-sm text-muted">{t('Loading the editor…')}</p>}>
+              <CodeEditor
+                ref={editorRef}
+                value={code}
+                onChange={setCode}
+                label={t('Code')}
+                placeholder={t(PLACEHOLDER)}
+              />
+            </Suspense>
+          )}
+        </div>
       </div>
     </section>
   )

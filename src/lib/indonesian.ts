@@ -126,6 +126,51 @@ export const INDONESIAN = {
     'Browser memblokir akses clipboard. Klik editor, lalu tekan Ctrl+V.',
   'Loading the editor…': 'Memuat editor…',
 
+  // Quick edits
+  'Quick edit': 'Edit cepat',
+  Texts: 'Teks',
+  Text: 'Teks',
+  'Colors and fonts': 'Warna dan font',
+  Color: 'Warna',
+  Font: 'Font',
+  Speed: 'Kecepatan',
+  'The end of the animation is cut off.': 'Akhir animasinya terpotong.',
+  'The animation is over before the video ends.': 'Animasinya selesai sebelum video habis.',
+  'Use {n} seconds': 'Pakai {n} detik',
+  'Open a template or paste code first. Its texts and colors appear here.':
+    'Buka template atau tempel kode dulu. Teks dan warnanya muncul di sini.',
+  'The code has a mistake, so it cannot be read. Repair it in the Code tab first.':
+    'Ada kesalahan di kodenya, jadi tidak bisa dibaca. Perbaiki dulu di tab Kode.',
+  'No texts, colors or fonts were found. Change them in the Code tab.':
+    'Teks, warna, atau font tidak ditemukan. Ubah lewat tab Kode.',
+  'Only the first {n} are shown. Change the others in the Code tab.':
+    'Hanya {n} pertama yang ditampilkan. Ubah yang lain lewat tab Kode.',
+
+  // Brand kit
+  'Brand kit': 'Brand kit',
+  'Your own colors and fonts. Applying a kit changes all colors and fonts of the code. Black, white and grays stay.':
+    'Warna dan font Anda sendiri. Menerapkan kit mengganti semua warna dan font di kode. Hitam, putih, dan abu-abu tetap.',
+  'New kit': 'Kit baru',
+  'Open kit file': 'Buka file kit',
+  'Kit file': 'File kit',
+  'This is not a brand kit of this app. Choose a file that ends in .brand.json.':
+    'Ini bukan brand kit aplikasi ini. Pilih file yang berakhiran .brand.json.',
+  'No kits yet.': 'Belum ada kit.',
+  'No colors or fonts were found in the code.': 'Tidak ada warna atau font di kodenya.',
+  'Apply kit': 'Terapkan kit',
+  'Edit {name}': 'Ubah {name}',
+  'Save {name} as a file': 'Simpan {name} sebagai file',
+  'Save as a file, for another device': 'Simpan sebagai file, untuk perangkat lain',
+  'Name of the kit': 'Nama kit',
+  Colors: 'Warna',
+  'Color {n}': 'Warna {n}',
+  'Remove color {n}': 'Hapus warna {n}',
+  'Add color': 'Tambah warna',
+  'Take the colors of this code': 'Ambil warna dari kode ini',
+  'Font for titles': 'Font judul',
+  'Font for other texts': 'Font teks lain',
+  'Save kit': 'Simpan kit',
+
   // Video output
   'Video output': 'Hasil video',
   Duration: 'Durasi',
@@ -163,8 +208,7 @@ export const INDONESIAN = {
     'Template ini tidak punya latar sendiri. Pilih warna, atau Transparan, di Hasil video.',
   'These have a transparent background, so you can place them over another video.':
     'Template ini berlatar transparan, jadi bisa ditaruh di atas video lain.',
-  'Change the text and colors near the top of the code.':
-    'Ubah teks dan warnanya di bagian atas kode.',
+  'Change the texts and colors under Quick edit.': 'Ubah teks dan warnanya di Edit cepat.',
   '{n} seconds': '{n} detik',
   'Saved by you': 'Simpanan Anda',
   'Name for the current code': 'Nama untuk kode sekarang',

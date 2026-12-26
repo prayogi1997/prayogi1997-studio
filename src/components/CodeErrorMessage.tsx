@@ -1,8 +1,10 @@
 import { ClipboardCopy, LocateFixed } from 'lucide-react'
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { showLine } from '../lib/editorLine'
 import { type CodeError, describeError } from '../lib/errorReport'
 import { t } from '../lib/i18n'
+import { setSourceTab } from '../store/useSourceTab'
 import { useStudioStore } from '../store/useStudioStore'
 
 const button =
@@ -30,7 +32,14 @@ export function CodeErrorMessage({ error }: { error: CodeError }) {
           : t('Error in your code: {error}', { error: message })}
       </p>
       {line && (
-        <button type="button" className={button} onClick={() => showLine(line)}>
+        <button
+          type="button"
+          className={button}
+          onClick={() => {
+            flushSync(() => setSourceTab('code'))
+            showLine(line)
+          }}
+        >
           <LocateFixed className="size-4" aria-hidden />
           {t('Show line')}
         </button>

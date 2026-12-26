@@ -50,6 +50,7 @@ export default function CodeEditor({ value, onChange, label, placeholder, ref }:
     const listener = model.onDidChangeContent(() => latest.current.onChange(model.getValue()))
     const stopShowing = onShowLine((line) => {
       const row = Math.min(line, model.getLineCount())
+      editor.layout() // it may have been hidden until now
       editor.revealLineInCenter(row)
       editor.setSelection(new monaco.Range(row, 1, row, model.getLineMaxColumn(row)))
       editor.focus()

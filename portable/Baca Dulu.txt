@@ -21,7 +21,8 @@ CARA MEMBUAT VEKTOR
 
 CARA MEMBUAT VIDEO
 Pilih "Html to Video Motion" di menu utama.
-1. Klik "Tempel" untuk menempel kode HTML atau fungsi draw().
+1. Klik "Tempel" untuk menempel kode HTML atau fungsi draw(), atau pilih "Template".
+   Teks, warna, font, dan kecepatan bisa diganti di "Edit cepat".
 2. Atur durasi, rasio, resolusi, dan format di "Hasil video".
 3. Klik "Render video", tunggu sampai selesai, lalu klik "Unduh".
 

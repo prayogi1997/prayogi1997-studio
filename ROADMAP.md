@@ -26,8 +26,8 @@
 
 ## Tahap 3 - Edit tanpa kode
 
-- [ ] 10. Panel teks, warna, font, dan kecepatan yang sinkron dengan editor kode.
-- [ ] 11. Brand kit: palet dan font favorit.
+- [x] 10. Panel teks, warna, font, dan kecepatan yang sinkron dengan editor kode.
+- [x] 11. Brand kit: palet dan font favorit.
 
 ## Tahap 4 - Vector to Motion (Combine)
 

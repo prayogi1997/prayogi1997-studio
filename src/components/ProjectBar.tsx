@@ -3,6 +3,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n'
 import { PROJECT_FILE, readProjectFile, saveProjectFile } from '../lib/projectFile'
 import { usePlaybackStore } from '../store/usePlaybackStore'
+import { setSourceTab } from '../store/useSourceTab'
 import { automaticName, getVideoName, MAX_NAME, useStudioStore } from '../store/useStudioStore'
 import { HistoryDialog } from './HistoryDialog'
 
@@ -30,6 +31,7 @@ export function ProjectBar() {
     try {
       const project = await readProjectFile(file)
       useStudioStore.getState().openProject(project.code, project.settings, project.name)
+      setSourceTab('code')
       usePlaybackStore.getState().seek(0)
       usePlaybackStore.getState().setPlaying(true)
       setFailed(false)

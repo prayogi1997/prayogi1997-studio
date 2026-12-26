@@ -52,7 +52,7 @@ Sudah dicoba di Android. Di iPhone dan iPad belum.
 
 ## Cara membuat video
 
-1. Klik **Tempel** untuk menempel kode. Animasinya langsung tampil di sebelah kiri.
+1. Klik **Tempel** (ikon papan klip) untuk menempel kode. Animasinya langsung tampil di sebelah kiri.
 2. Atur durasi, rasio, resolusi, dan format di **Hasil video**.
 3. Periksa animasi dengan tombol play atau geser garis merah di timeline.
 4. Klik **Render video** dan tunggu sampai muncul "Video Anda sudah siap".
@@ -89,9 +89,28 @@ Paling cocok untuk logo, ikon, dan ilustrasi berwarna rata. Gradasi lurus dan me
 
 Gambar hilang dari daftar kalau halaman dimuat ulang, jadi unduh dulu hasilnya.
 
+## Edit cepat
+
+Tab **Edit cepat** di samping **Kode** menampilkan teks, warna, dan font yang ditemukan di kode Anda. Ubah di sana, dan kodenya ikut berubah. Perubahan di tab **Kode** juga langsung terbaca di Edit cepat.
+
+- Warna yang sama di beberapa tempat berubah bersama. Warna yang punya nama variabel sendiri di kode tetap terpisah.
+- **Kecepatan** memutar animasi 0.5x sampai 2x. Durasi yang cocok disarankan di bawahnya, klik untuk memakainya. Pilihan ini disimpan sebagai satu baris komentar di atas kode.
+- Teks yang disusun dari hitungan, misalnya angka yang berjalan, tidak muncul. Ubah lewat tab **Kode**.
+- Kecepatan tidak berpengaruh pada animasi yang menghitung frame sendiri dengan `requestAnimationFrame` tanpa melihat waktu.
+
+### Brand kit
+
+Klik **Brand kit** di Edit cepat untuk menyimpan sampai 8 warna dan 2 font favorit. Anda bisa punya beberapa kit.
+
+- **Terapkan kit** mengganti semua warna dan font sekaligus. Warna gelap diganti warna gelap dan warna terang diganti warna terang. Hitam, putih, dan abu-abu tetap. Klik **Urungkan** untuk membatalkannya.
+- Warna kit juga muncul sebagai bulatan di samping setiap warna, jadi satu warna bisa diganti dengan sekali klik.
+- Kit tersimpan di browser. Unduh sebagai file `.brand.json` untuk memakainya di perangkat lain.
+
 ## Template dan video tersimpan
 
 Klik **Template** di atas kotak kode untuk memilih contoh siap pakai. Di komputer semuanya berlatar transparan dan dirender menjadi MOV, jadi bisa ditaruh di atas video lain. Kalau kode lama ikut terganti, klik **Urungkan**.
+
+Template terbuka di **Edit cepat**, jadi teks dan warnanya bisa langsung diganti.
 
 Untuk menyimpan kode sendiri, buka **Template**, isi namanya di bagian **Simpanan Anda**, lalu klik **Simpan**. Durasi, rasio, dan pengaturan lain ikut tersimpan. Menyimpan dengan nama yang sama akan mengganti yang lama.
 
@@ -191,6 +210,7 @@ npm run build     periksa tipe dan buat versi siap pakai
 - `tutorial/` berisi tutorial untuk pengguna versi portable.
 - `src/lib/indonesian.ts` berisi terjemahan. Teks Inggris adalah kuncinya, dan TypeScript menolak teks yang belum diterjemahkan.
 - `src/lib/fonts.ts` berisi font tanam.
+- `src/lib/codeFields.ts` mencari teks, warna, dan font di kode untuk Edit cepat. `src/lib/brand.ts` memasangkan warna brand kit, dan `src/lib/speed.ts` membaca kecepatannya.
 - `src/lib/previewRuntime.js` mengendalikan waktu di dalam animasi, baik saat preview maupun render.
 - `src/vector/` berisi Image to Vector: `flatten.ts` membersihkan warna, `gradient.ts` mengenali gradasi, `trace.ts` dan `fitCurve.ts` membuat bentuk, `exportVector.ts` menulis SVG dan EPS.
 - `src/mobile/` merender video di browser untuk website, tanpa server. `src/lib/website.ts` menandai versi website.

@@ -11,7 +11,7 @@ Panduan untuk Claude yang melanjutkan proyek ini. Cara pakai aplikasi ada di `RE
 
 ## Status
 
-- Tahap 1 dan 2 selesai, 70 tes lulus (26 Desember 2026). Berikutnya Tahap 3, yang belum direncanakan.
+- Tahap 1 sampai 3 selesai, 85 tes lulus (26 Desember 2026). Berikutnya Tahap 4, yang belum direncanakan.
 - ZIP di folder `release/` masih versi sebelum Tahap 1. Pemilik meminta ZIP baru dibuat setelah semua tahap selesai, lalu ia sendiri yang mengunggahnya ke Cloudflare.
 - Belum diuji: render latar belakang dan font di tablet Android sungguhan, serta iPhone.
 
@@ -37,6 +37,7 @@ Keduanya, dan preview, memakai `src/lib/previewRuntime.js` untuk mengatur waktu 
 
 - **Teks tampilan** lewat `t('...')`. Tambahkan terjemahannya di `src/lib/indonesian.ts`. Label pilihan lewat `tr()`, yang tidak dicek TypeScript.
 - **`captureFrame.js`** punya jalan cepat kalau halaman hanya berisi satu canvas atau SVG dan hanya satu style sheet. Menambah style sheet ke halaman preview membuat render jauh lebih lambat.
+- **Edit cepat** membaca kode dengan `src/lib/codeFields.ts`. Kalau ragu, sesuatu lebih baik tidak ditampilkan daripada salah diubah. Kecepatan disimpan sebagai komentar `KECEPATAN` di kode, dan dijalankan di `previewRuntime.js`.
 - **Font** harus ikut ditanam ke gambar SVG, karena gambar tidak bisa memakai font halaman di sekitarnya.
 - **Render website tidak boleh menunggu `requestAnimationFrame`** atau membuat PNG di halaman utama, karena keduanya berhenti atau melambat saat tab tersembunyi. Pakai pesan dan worker.
 - **Playwright tidak bisa menyembunyikan tab sungguhan.** Untuk mengujinya, buka Chrome dengan `--remote-debugging-port` lalu minimalkan jendelanya lewat CDP.

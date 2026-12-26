@@ -7,6 +7,7 @@ import { applySettings, DEFAULT_SETTINGS, GREEN_SCREEN, type VideoSettings } fro
 import { IS_WEBSITE } from '../lib/website'
 import { usePlaybackStore } from '../store/usePlaybackStore'
 import { queueRender } from '../store/useRenderStore'
+import { setSourceTab } from '../store/useSourceTab'
 import { MAX_NAME, useStudioStore } from '../store/useStudioStore'
 import { Dialog } from './Dialog'
 import { t } from '../lib/i18n'
@@ -119,6 +120,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
   }
 
   function open(nextCode: string, patch: Partial<VideoSettings>, nextName: string) {
+    setSourceTab('code')
     openProject(nextCode, patch, nextName)
     usePlaybackStore.getState().seek(0)
     usePlaybackStore.getState().setPlaying(true)
@@ -131,7 +133,7 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
         {IS_WEBSITE
           ? t('These have no background of their own. Choose a color, or Transparent, under Video output.')
           : t('These have a transparent background, so you can place them over another video.')}{' '}
-        {t('Change the text and colors near the top of the code.')}
+        {t('Change the texts and colors under Quick edit.')}
       </p>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TEMPLATES.map((template) => (
@@ -140,13 +142,11 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
             name={template.name}
             detail={t('{n} seconds', { n: template.duration })}
             image={template.image}
-            onOpen={() =>
-              open(
-                template.code,
-                { duration: template.duration, ...templateBackground(settings) },
-                template.name,
-                )
-            }
+            onOpen={() => {
+              const patch = { duration: template.duration, ...templateBackground(settings) }
+              open(template.code, patch, template.name)
+              setSourceTab('quick')
+            }}
           />
         ))}
       </ul>
