@@ -10,9 +10,11 @@ import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff
 import montserrat from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2?inline'
 import playfair from '@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2?inline'
 
+import type { FontName } from './fontNames'
+
 type Face = [weight: string, file: string]
 
-const FONTS: Record<string, Face[]> = {
+const FONTS: Record<FontName, Face[]> = {
   Montserrat: [['100 900', montserrat]],
   Inter: [['100 900', inter]],
   Poppins: [
@@ -27,7 +29,7 @@ const FONTS: Record<string, Face[]> = {
 }
 
 /** What to use for fonts of Windows on a device that does not have them. */
-const REPLACEMENTS: Record<string, keyof typeof FONTS> = {
+const REPLACEMENTS: Record<string, FontName> = {
   'Segoe UI': 'Inter',
   'Segoe UI Semibold': 'Inter',
   'Segoe UI Black': 'Archivo Black',
@@ -64,7 +66,7 @@ function isInstalled(family: string) {
 export function getFontStyle(code: string) {
   const isNamed = (family: string) => new RegExp(`\\b${family}\\b`, 'i').test(code)
   const used = new Map<string, Face[]>()
-  for (const family in FONTS) if (isNamed(family)) used.set(family, FONTS[family])
+  for (const [family, faces] of Object.entries(FONTS)) if (isNamed(family)) used.set(family, faces)
   for (const family in REPLACEMENTS) {
     if (isNamed(family) && !isInstalled(family)) used.set(family, FONTS[REPLACEMENTS[family]])
   }
