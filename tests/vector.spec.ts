@@ -254,7 +254,7 @@ test('works by touch, also where only the page can read pictures', async ({ brow
   expect(file.suggestedFilename()).toBe('logo.eps')
   // The other pictures are nearer than the settings.
   const [pictures, settings] = await Promise.all(
-    [page.getByLabel('Pictures', { exact: true }), page.getByRole('heading', { name: 'Vector output' })].map(
+    [page.getByLabel('Pictures', { exact: true }), page.getByRole('tab', { name: 'Vector output' })].map(
       (part) => part.boundingBox(),
     ),
   )

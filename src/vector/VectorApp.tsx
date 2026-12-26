@@ -1,4 +1,4 @@
-import { Clapperboard, Download, FolderDown, ImagePlus, LoaderCircle, Spline, TriangleAlert, X } from 'lucide-react'
+import { Clapperboard, Download, FolderDown, History, ImagePlus, LoaderCircle, Spline, TriangleAlert, X } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, useRef, useState } from 'react'
 import { AppHeader, headerButton } from '../components/AppHeader'
 import { CompareView } from './CompareView'
@@ -8,8 +8,11 @@ import {
   type Picture,
   removePicture,
   selectPicture,
+  setEditing,
   useVectorStore,
 } from './useVectorStore'
+import { EditPanel } from './EditPanel'
+import { isEdited } from './edits'
 import { VectorSettings } from './VectorSettings'
 import { t, tr, trError } from '../lib/i18n'
 
@@ -34,8 +37,10 @@ const count = (n: number, noun: 'shape' | 'color' | 'gradient') =>
 function Viewer({ picture }: { picture: Picture }) {
   const [zoom, setZoom] = useState(1)
   const [showOutline, setShowOutline] = useState(false)
+  const [showBefore, setShowBefore] = useState(false)
   const [animateError, setAnimateError] = useState('')
-  const { name, result, status, error } = picture
+  const { name, result, status, error, edits } = picture
+  const canCompare = isEdited(edits)
 
   async function animate() {
     setAnimateError('')
@@ -82,6 +87,17 @@ function Viewer({ picture }: { picture: Picture }) {
             <Spline className="size-4" aria-hidden />
             {t('Show outlines')}
           </button>
+          {canCompare && (
+            <button
+              type="button"
+              aria-pressed={showBefore}
+              onClick={() => setShowBefore(!showBefore)}
+              className={toolButton}
+            >
+              <History className="size-4" aria-hidden />
+              {t('Before editing')}
+            </button>
+          )}
           <button type="button" disabled={status !== 'done'} onClick={() => void animate()} className={toolButton}>
             <Clapperboard className="size-4 text-cyan" aria-hidden />
             {t('Animate')}
@@ -113,7 +129,7 @@ function Viewer({ picture }: { picture: Picture }) {
       )}
       <div className="relative min-h-0 flex-1 border-t border-line">
         <div className="absolute inset-0">
-          <CompareView picture={picture} zoom={zoom} showOutline={showOutline} />
+          <CompareView picture={picture} zoom={zoom} showOutline={showOutline} showBefore={showBefore && canCompare} />
         </div>
       </div>
     </div>
@@ -161,6 +177,7 @@ function Tile({ picture, selected }: { picture: Picture; selected: boolean }) {
 
 export default function VectorApp() {
   const pictures = useVectorStore((s) => s.pictures)
+  const isEditing = useVectorStore((s) => s.isEditing)
   const selectedId = useVectorStore((s) => s.selectedId)
   const selected = pictures.find(({ id }) => id === selectedId)
   const done = pictures.filter(({ status }) => status === 'done').length
@@ -246,7 +263,21 @@ export default function VectorApp() {
             )}
           </div>
           <div className="min-h-0 overflow-y-auto border-t border-line bg-panel max-lg:order-last lg:border-t-0 lg:border-l">
-            <VectorSettings />
+            <div role="tablist" aria-label={t('Vector output')} className="flex h-12 gap-4 border-b border-line px-4">
+              {([false, true] as const).map((isEdit) => (
+                <button
+                  key={String(isEdit)}
+                  type="button"
+                  role="tab"
+                  aria-selected={isEditing === isEdit}
+                  onClick={() => setEditing(isEdit)}
+                  className="border-y-2 border-transparent text-[15px] font-semibold text-muted transition-colors hover:text-ink aria-selected:border-b-cyan aria-selected:text-ink"
+                >
+                  {isEdit ? t('Edit picture') : t('Vector output')}
+                </button>
+              ))}
+            </div>
+            {isEditing ? <EditPanel picture={selected} /> : <VectorSettings />}
           </div>
         </div>
         {pictures.length > 0 && (

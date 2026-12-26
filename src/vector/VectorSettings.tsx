@@ -51,13 +51,8 @@ export function VectorSettings() {
   const background = !options.removeBackground ? 'keep' : options.clearHoles ? 'all' : 'outside'
 
   return (
-    <section aria-labelledby="vector-output" className="flex flex-col gap-5 p-4">
-      <div>
-        <h2 id="vector-output" className="text-base font-semibold">
-          {t('Vector output')}
-        </h2>
-        <p className="mt-1 text-sm text-muted">{t('Changes apply to all pictures right away.')}</p>
-      </div>
+    <section aria-label={t('Vector output')} className="flex flex-col gap-5 p-4">
+      <p className="text-sm text-muted">{t('Changes apply to all pictures right away.')}</p>
       <Field label="Color mode">
         <Segmented
           label={t('Color mode')}

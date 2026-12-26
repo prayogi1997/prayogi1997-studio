@@ -1,5 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { applyEdits, type Edits, isEdited, NO_EDITS } from './edits'
+import { exportVector } from './exportVector'
+import { countPaints, isSameTrace } from './shapes'
 import { DEFAULT_OPTIONS, type VectorOptions } from './options'
 import { HAS_OFFSCREEN_CANVAS, readPixels } from './readPixels'
 import type { TraceRequest, TraceResponse, TraceResult } from './worker'
@@ -16,6 +19,11 @@ export interface Picture {
   /** Addresses of the traced picture and its outlines, for showing on the page. */
   traced?: string
   outline?: string
+  /** The traced picture without edits. */
+  before?: string
+  edits: Edits
+  /** Earlier edits, for undoing. */
+  past: Edits[]
   error?: string
 }
 
@@ -23,10 +31,14 @@ interface VectorState {
   pictures: Picture[]
   selectedId: string | null
   options: VectorOptions
+  /** While a picture is edited, a click on it selects shapes. */
+  isEditing: boolean
+  /** Numbers of the selected shapes. */
+  chosen: number[]
 }
 
 export const useVectorStore = create<VectorState>()(
-  persist((): VectorState => ({ pictures: [], selectedId: null, options: DEFAULT_OPTIONS }), {
+  persist((): VectorState => ({ pictures: [], selectedId: null, options: DEFAULT_OPTIONS, isEditing: false, chosen: [] }), {
     name: 'image-to-vector',
     partialize: ({ options }) => ({ options }) as VectorState,
     merge: (saved, current) => ({
@@ -44,7 +56,8 @@ const toOutline = (svg: string) =>
     .replace(/ fill="[^"]*"/g, '')
     .replace('>', '><style>path{fill:none;stroke:#ff5a5f;vector-effect:non-scaling-stroke}</style>')
 
-function release({ traced, outline }: Picture) {
+function release({ traced, outline, before }: Picture) {
+  if (before && before !== traced) URL.revokeObjectURL(before)
   if (traced) URL.revokeObjectURL(traced)
   if (outline) URL.revokeObjectURL(outline)
 }
@@ -75,13 +88,15 @@ function traceNext() {
       const picture = getState().pictures.find(({ id }) => id === data.id)
       if (picture) {
         release(picture)
+        const traced = 'result' in data ? svgUrl(data.result.svg) : undefined
         update(
           data.id,
           'result' in data
             ? {
                 status: 'done',
                 result: data.result,
-                traced: svgUrl(data.result.svg),
+                traced,
+                before: traced,
                 outline: svgUrl(toOutline(data.result.svg)),
                 error: undefined,
               }
@@ -90,9 +105,20 @@ function traceNext() {
                 error: data.error,
                 result: undefined,
                 traced: undefined,
+                before: undefined,
                 outline: undefined,
               },
         )
+        if ('result' in data) {
+          // Another trace has other shapes. Colors that it still uses keep their new ones.
+          const { edits } = picture
+          const isSame = isSameTrace(data.result.parts, picture.result?.parts ?? [])
+          const flat = Object.entries(edits.colors).filter(([key]) => key.startsWith('#'))
+          const kept = isSame ? edits : { ...NO_EDITS, colors: Object.fromEntries(flat) }
+          update(data.id, { edits: kept, past: [] })
+          if (picture.id === getState().selectedId) setState({ chosen: [] })
+          if (isEdited(kept)) exportEdits(data.id)
+        }
       }
       traceNext()
     }
@@ -134,6 +160,8 @@ export function addFiles(files: Iterable<File>) {
         file,
         original: URL.createObjectURL(file),
         status: 'waiting',
+        edits: NO_EDITS,
+        past: [],
       }),
     )
   if (added.length === 0) return false
@@ -155,13 +183,62 @@ export function removePicture(id: string) {
   setState({
     pictures: rest,
     selectedId: selectedId === id ? (neighbour?.id ?? null) : selectedId,
+    chosen: [],
   })
   URL.revokeObjectURL(picture.original)
   release(picture)
   traceNext()
 }
 
-export const selectPicture = (selectedId: string) => setState({ selectedId })
+export const selectPicture = (selectedId: string) => setState({ selectedId, chosen: [] })
+export const chooseShapes = (chosen: number[]) => setState({ chosen })
+export const setEditing = (isEditing: boolean) => setState({ isEditing, chosen: [] })
+
+/** Writes the files again, with the edits. */
+function exportEdits(id: string) {
+  const picture = getState().pictures.find((other) => other.id === id)
+  if (!picture?.result) return
+  const { result, edits, before, traced, outline } = picture
+  const { parts, picture: size } = result
+  const shapes = applyEdits(parts, edits)
+  const color = size.background
+  const background = color && shapes.length ? (edits.colors[color] ?? color) : null
+  const file = exportVector(shapes, { ...size, background }, getState().options.artboard)
+  if (traced && traced !== before) URL.revokeObjectURL(traced)
+  if (outline) URL.revokeObjectURL(outline)
+  update(id, {
+    result: { ...result, ...file, ...countPaints(shapes) },
+    traced: svgUrl(file.svg),
+    outline: svgUrl(toOutline(file.svg)),
+  })
+}
+
+const exportTimers = new Map<string, ReturnType<typeof setTimeout>>()
+function exportSoon(id: string) {
+  clearTimeout(exportTimers.get(id))
+  exportTimers.set(id, setTimeout(exportEdits, 80, id))
+}
+
+let lastChange = { what: '', at: 0 }
+
+/** `what`: dragging in the color picker makes many changes, which are undone together. */
+export function editPicture(id: string, edits: Edits, what = '') {
+  const picture = getState().pictures.find((other) => other.id === id)
+  if (!picture) return
+  const isSame = what !== '' && what === lastChange.what && Date.now() - lastChange.at < 1000
+  lastChange = { what, at: Date.now() }
+  update(id, { edits, past: isSame ? picture.past : [...picture.past, picture.edits] })
+  exportSoon(id)
+}
+
+export function undoEdit(id: string) {
+  const picture = getState().pictures.find((other) => other.id === id)
+  const edits = picture?.past.at(-1)
+  if (!edits) return
+  lastChange = { what: '', at: 0 }
+  update(id, { edits, past: picture!.past.slice(0, -1) })
+  exportSoon(id)
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined
 

@@ -1,8 +1,9 @@
 import { exportVector, type VectorFile } from './exportVector.ts'
 import { flatten } from './flatten.ts'
 import type { VectorOptions } from './options.ts'
+import { countPaints } from './shapes.ts'
 import { readPixels } from './readPixels.ts'
-import { trace } from './trace.ts'
+import { type Shape, trace } from './trace.ts'
 
 export interface TraceRequest {
   id: string
@@ -17,6 +18,9 @@ export interface TraceResult extends VectorFile {
   shapes: number
   colors: number
   gradients: number
+  /** For edits: the shapes in the pixels of the picture. */
+  parts: Shape[]
+  picture: { width: number; height: number; background: string | null }
 }
 
 export type TraceResponse =
@@ -36,9 +40,9 @@ self.onmessage = async ({ data: request }: MessageEvent<TraceRequest>) => {
     }
     const result = {
       ...exportVector(shapes, picture, options.artboard),
-      shapes: shapes.length,
-      colors: new Set(shapes.map(({ paint }) => paint).filter((p) => typeof p === 'string')).size,
-      gradients: shapes.filter(({ paint }) => typeof paint !== 'string').length,
+      ...countPaints(shapes),
+      parts: shapes,
+      picture: { width, height, background: picture.background },
     }
     response = { id, result }
   } catch (error) {

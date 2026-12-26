@@ -17,8 +17,10 @@ const number = (value: number) => String(Math.round(value * 100) / 100)
 /** Writes the shapes as SVG and as EPS, scaled to fill the artboard. */
 export function exportVector(
   shapes: Shape[],
-  { width, height, background }: FlatPicture,
+  { width, height, background }: Pick<FlatPicture, 'width' | 'height' | 'background'>,
   artboard: Artboard,
+  /** Cut shapes at the edge with a clipping path. Otherwise their points are moved to the edge. */
+  isClipped = false,
 ): VectorFile {
   const board = getArtboard(width, height, artboard)
   const scale = Math.min(board.width / width, board.height / height)
@@ -26,10 +28,11 @@ export function exportVector(
   const top = (board.height - height * scale) / 2
   const placeFreely = ([x, y]: Point): Point => [left + x * scale, top + y * scale]
   // Nothing may stick out of the artboard.
-  const place = ([x, y]: Point): Point => [
+  const placeInside = ([x, y]: Point): Point => [
     left + Math.min(width, Math.max(0, x)) * scale,
     top + Math.min(height, Math.max(0, y)) * scale,
   ]
+  const place = isClipped ? placeFreely : placeInside
 
   const definitions: string[] = []
   const svg: string[] = []
@@ -71,6 +74,13 @@ export function exportVector(
     svg.push(`<path fill="url(#${id})" d="${path}"/>`)
     const points = outlines.flatMap(({ start, segments }) => [start, ...segments.flat()]).map(place)
     eps.push('clip newpath', ...epsGradient(gradient, points, board.height), 'grestore')
+  }
+
+  if (isClipped) {
+    definitions.push(`<clipPath id="tile"><path d="M0 0H${board.width}V${board.height}H0Z"/></clipPath>`)
+    svg.unshift('<g clip-path="url(#tile)">')
+    svg.push('</g>')
+    eps.unshift(`0 0 m ${board.width} 0 l ${board.width} ${board.height} l 0 ${board.height} l h clip newpath`)
   }
 
   return {

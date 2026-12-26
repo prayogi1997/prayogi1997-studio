@@ -37,9 +37,9 @@
 
 ## Tahap 5 - Alat vektor
 
-- [ ] 15. Editor ringan: ganti palet, gabung warna, hapus bentuk, slider sebelum/sesudah.
-- [ ] 16. Sheet ke set: satu gambar banyak ikon jadi file terpisah.
-- [ ] 17. Pembuat seamless pattern.
+- [x] 15. Editor ringan: ganti palet, gabung warna, hapus bentuk, slider sebelum/sesudah.
+- [x] 16. Sheet ke set: satu gambar banyak ikon jadi file terpisah.
+- [x] 17. Pembuat seamless pattern.
 
 ## Tahap 6 - Siap jual
 

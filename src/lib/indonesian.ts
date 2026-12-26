@@ -325,6 +325,55 @@ export const INDONESIAN = {
   'Landscape 4:3': 'Mendatar 4:3',
   'Portrait 3:4': 'Tegak 3:4',
 
+  // Editing a traced picture
+  'Edit picture': 'Edit gambar',
+  'Before editing': 'Sebelum diedit',
+  'Add a picture first. When it is traced, you can edit it here.':
+    'Tambahkan gambar dulu. Setelah menjadi vektor, gambar bisa diedit di sini.',
+  'Click shapes in the picture or choose colors below. Hold Shift to choose several shapes.':
+    'Klik bentuk di gambar atau pilih warna di bawah. Tahan Shift untuk memilih beberapa bentuk.',
+  'Remove shapes': 'Hapus bentuk',
+  'Remove shapes ({n})': 'Hapus bentuk ({n})',
+  'Join colors': 'Gabungkan warna',
+  'Undo all': 'Urungkan semua',
+  Gradient: 'Gradasi',
+  'Change {name}': 'Ubah {name}',
+  'Only the {n} largest colors are shown.': 'Hanya {n} warna terluas yang ditampilkan.',
+  'Make more from this picture': 'Buat lebih banyak dari gambar ini',
+  'When you change the vector output, the picture is traced again and removed shapes can come back.':
+    'Kalau pengaturan hasil vektor diubah, gambar diproses ulang dan bentuk yang dihapus bisa muncul lagi.',
+
+  // Sheet to set
+  Name: 'Nama',
+  Small: 'Kecil',
+  Large: 'Besar',
+  'Split into a set': 'Pisahkan jadi set',
+  'Every drawing in the picture becomes a file of its own, without the background. Untick what you do not need.':
+    'Setiap objek di gambar menjadi file sendiri, tanpa latar. Hilangkan centang pada yang tidak diperlukan.',
+  'Join parts that are this far apart': 'Gabungkan bagian yang berjarak',
+  'As the drawing': 'Mengikuti objek',
+  'Download {n} files (ZIP)': 'Unduh {n} file (ZIP)',
+  'No drawings were found on the background.': 'Tidak ada objek yang ditemukan di atas latar.',
+  Drawings: 'Objek',
+  'Drawing {n}': 'Objek {n}',
+
+  // Seamless pattern
+  'Seamless pattern': 'Pattern tanpa sambungan',
+  'The pattern, repeated': 'Pattern yang diulang',
+  'You see the tile four times. The file holds it once.':
+    'Yang terlihat adalah empat ulangan. File berisi satu ulangan.',
+  'Use every drawing in the picture separately': 'Pakai setiap objek di gambar secara terpisah',
+  Arrangement: 'Susunan',
+  Grid: 'Kotak',
+  Bricks: 'Bata',
+  Scattered: 'Acak',
+  'Drawings side by side': 'Jumlah objek ke samping',
+  'Size of the drawings': 'Ukuran objek',
+  'Turn the drawings': 'Putar objek',
+  Shuffle: 'Acak ulang',
+  'This picture has too many shapes for so many copies. Choose fewer drawings side by side.':
+    'Bentuk di gambar ini terlalu banyak untuk ulangan sebanyak itu. Kurangi jumlah objek ke samping.',
+
   // Errors of both renderers and of the tracing
   'This file could not be opened as an SVG.': 'File ini tidak bisa dibuka sebagai SVG.',
   'This SVG has nothing to show.': 'SVG ini tidak berisi gambar.',
