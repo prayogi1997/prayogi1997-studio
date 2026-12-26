@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 import type { RenderJob, RenderRequest } from '../src/lib/renderJob.ts'
-import { getDimensions, MAX_DURATION, MAX_GRAIN, MIN_DURATION } from '../src/lib/video.ts'
+import { getDimensions, isMaxSize, MAX_DURATION, MAX_GRAIN, MIN_DURATION } from '../src/lib/video.ts'
 import { renderStills, renderVideo } from './renderVideo.ts'
 
 const MAX_BODY_BYTES = 100 * 1024 * 1024
@@ -58,6 +58,7 @@ async function readRequest(req: IncomingMessage): Promise<RenderRequest & Partia
       Number.isInteger(s.grain) &&
       s.grain >= 0 &&
       s.grain <= MAX_GRAIN &&
+      (s.maxSize === undefined || isMaxSize(s.maxSize)) &&
       !(s.background === 'transparent' && s.format === 'mp4')
     if (isValid) return { html, name, settings: s, frames, width }
   } catch {
@@ -92,6 +93,8 @@ export function createRenderHandler() {
   // Rendered one at a time, in order. Finished videos stay until they are removed.
   const jobs: ServerJob[] = []
   let isRunning = false
+  /** A video waits for this, because both together need too much memory. */
+  let estimate: Promise<unknown> = Promise.resolve()
 
   function addJob({ html, name, settings }: RenderRequest) {
     // A double click must not render the same video twice.
@@ -128,7 +131,7 @@ export function createRenderHandler() {
     for (;;) {
       const next = jobs.find((job) => job.status === 'queued')
       if (!next) break
-      next.finished = renderJob(next)
+      next.finished = estimate.then(() => renderJob(next))
       await next.finished
     }
     isRunning = false
@@ -164,6 +167,28 @@ export function createRenderHandler() {
 
   const removeFolder = (folder: string) =>
     rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {})
+
+  /** Renders one second from the middle, and returns the size in bytes that all of it would have. */
+  async function estimateSize({ html, settings }: RenderRequest, signal: AbortSignal) {
+    const total = settings.duration * settings.fps
+    const count = Math.min(total, settings.fps)
+    const folder = await mkdtemp(path.join(tmpdir(), 'html-to-video-'))
+    try {
+      const outputPath = path.join(folder, `part.${settings.format}`)
+      await renderVideo({
+        html,
+        settings: { ...settings, maxSize: 0 },
+        outputPath,
+        signal,
+        part: { start: Math.floor((total - count) / 2), count },
+        onFrame() {},
+        onCodeError() {},
+      })
+      return ((await stat(outputPath)).size * total) / count
+    } finally {
+      await removeFolder(folder)
+    }
+  }
 
   /** Takes a video out of the queue: stops it if needed and deletes its file. */
   async function removeJob(job: ServerJob) {
@@ -207,6 +232,19 @@ export function createRenderHandler() {
       const stills = await renderStills(request, frames, width)
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify(stills.map((still) => still.toString('base64'))))
+      return
+    }
+    if (route === 'POST /estimate') {
+      const request = await readRequest(req)
+      if (isRunning) throw new RequestError(409, 'A video is still rendering.')
+      const controller = new AbortController()
+      res.on('close', () => controller.abort(new Error('cancelled')))
+      await estimate
+      const work = estimateSize(request, controller.signal)
+      estimate = work.catch(() => {})
+      const size = await work
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify({ size }))
       return
     }
     if (route === 'POST /') {

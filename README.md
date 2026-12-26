@@ -166,6 +166,14 @@ Simpanan ini ada di browser yang Anda pakai. Menghapus data browser juga menghap
 - **Simpan** (atau Ctrl+S) mengunduh satu file `.motion.json` berisi kode, pengaturan, dan nama. **Buka** memuatnya kembali, juga di perangkat lain.
 - **Riwayat** menyimpan 30 versi terbaru kode Anda secara otomatis di browser. Klik **Pulihkan** untuk mengembalikannya.
 
+## Ukuran file
+
+**Ukuran file** di Hasil video bawaannya **Bebas**, dan itu yang terbaik untuk microstock. Untuk WhatsApp atau media sosial, pilih batas 25, 50, 100 MB, atau isi sendiri. Kualitas hanya diturunkan kalau videonya memang tidak muat.
+
+- Batas ini berlaku untuk MP4, dan di website juga untuk MOV berwarna. MOV lain selalu menyimpan kualitas penuh.
+- **Perkirakan ukuran file** mencoba sebagian kecil video. Hasilnya bisa meleset kalau isi videonya berubah-ubah.
+- Kalau video tetap lebih besar dari batas, ada peringatan di daftar antrean. Pilih 1080p, 30 FPS, atau durasi lebih pendek.
+
 ## Preset ekspor
 
 Preset mengatur semuanya sekaligus, kecuali durasi.

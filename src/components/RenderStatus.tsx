@@ -1,5 +1,6 @@
 import { Download, Play, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { formatSize, isOverLimit } from '../lib/fileSize'
 import type { RenderJob } from '../lib/renderJob'
 import { getDimensions } from '../lib/video'
 import { IS_TOUCH, IS_WEBSITE } from '../lib/website'
@@ -15,10 +16,6 @@ import { t, trError } from '../lib/i18n'
 function formatTimeLeft(seconds: number) {
   if (seconds < 60) return t('about {n} sec left', { n: Math.max(1, Math.round(seconds)) })
   return t('about {n} min left', { n: Math.round(seconds / 60) })
-}
-
-function formatSize(bytes: number) {
-  return bytes < 1e6 ? `${Math.ceil(bytes / 1e3)} KB` : `${(bytes / 1e6).toFixed(1)} MB`
 }
 
 function describeSettings({ settings }: RenderJob) {
@@ -46,6 +43,11 @@ function JobDetails({ job }: { job: RenderJob }) {
         <p className="text-muted tabular-nums">
           {describeSettings(job)}, {formatSize(job.fileSize ?? 0)}
         </p>
+        {isOverLimit(job.settings, job.fileSize ?? 0, IS_WEBSITE) && (
+          <p className="text-amber-300">
+            {t('Larger than your limit of {n} MB. Choose 1080p, 30 FPS or a shorter video.', { n: job.settings.maxSize! })}
+          </p>
+        )}
         {job.codeError && (
           <p className="text-amber-300">
             {t('Check the video: your code reported an error ({error})', { error: job.codeError })}

@@ -11,7 +11,7 @@ Panduan untuk Claude yang melanjutkan proyek ini. Cara pakai aplikasi ada di `RE
 
 ## Status
 
-- Tahap 1 sampai 6 selesai, 106 tes lulus (26 Desember 2026). Berikutnya Tahap 7, yang belum direncanakan.
+- Tahap 1 sampai 6 selesai, 110 tes lulus (26 Desember 2026). Berikutnya Tahap 7, yang belum direncanakan.
 - ZIP di folder `release/` masih versi sebelum Tahap 1. Pemilik meminta ZIP baru dibuat setelah semua tahap selesai, lalu ia sendiri yang mengunggahnya ke Cloudflare.
 - Belum diuji: render latar belakang dan font di tablet Android sungguhan, serta iPhone.
 
@@ -50,5 +50,5 @@ Keduanya, dan preview, memakai `src/lib/previewRuntime.js` untuk mengatur waktu 
 ## Tes
 
 - `npx playwright test` menjalankan semuanya dalam bahasa Inggris, di port 5199 (komputer) dan 5200 (website). Satu suite: `npx playwright test website`.
-- Jangan jalankan dua suite `render` bersamaan, karena memorinya tidak cukup. Suite ringan boleh berdampingan dengan server yang sama, tetapi dua build ke folder yang sama akan gagal.
+- Jangan jalankan `render` dan `upload` bersamaan: keduanya merender lewat antrean yang sama dan memorinya tidak cukup. Suite ringan boleh berdampingan dengan server yang sama, tetapi dua build ke folder yang sama akan gagal.
 - Kalau tampilan berubah, perbarui README, `tutorial/tutorial.html` beserta gambarnya, dan `portable/Baca Dulu.txt`.

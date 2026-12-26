@@ -8,7 +8,7 @@ export interface Preset {
   settings: Partial<VideoSettings>
 }
 
-const shape = { resolution: '1080p', fps: 30, grain: 0 } as const
+const shape = { resolution: '1080p', fps: 30, grain: 0, maxSize: 0 } as const
 
 /** None of them changes the duration, which belongs to the animation. */
 export const PRESETS: Preset[] = [

@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import ffmpegPath from 'ffmpeg-static'
 import { type Browser, type BrowserServer, chromium, type Page } from 'playwright-core'
 import type { RenderRequest } from '../src/lib/renderJob.ts'
+import { getLimitBitrate } from '../src/lib/fileSize.ts'
 import { getDimensions, type VideoSettings } from '../src/lib/video.ts'
 
 // Never leaves this computer: the request is answered by page.route() below.
@@ -18,6 +19,8 @@ interface RenderOptions extends RenderRequest {
   signal: AbortSignal
   onFrame: (framesDone: number) => void
   onCodeError: (message: string) => void
+  /** Only these frames, to try something. Otherwise all. */
+  part?: { start: number; count: number }
 }
 
 declare global {
@@ -76,10 +79,13 @@ async function launchBrowser() {
 // FFmpeg's defaults buffer dozens of frames, which takes 3 GB at 4K. These limits
 // keep it near 1 GB, and are faster because the computer does not start swapping.
 function encoderArgs(settings: VideoSettings, outputPath: string) {
-  const { format, fps, background, resolution, grain } = settings
+  const { format, fps, background, resolution, grain, maxSize } = settings
+  // Quality comes first, and only what would not fit gets less. The buffer holds one more second.
+  const bitrate = String(Math.floor(getLimitBitrate(settings, 1)))
   const isTransparent = background === 'transparent'
   const h264 = [
     ...['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-rc-lookahead', '10'],
+    ...(maxSize ? ['-maxrate', bitrate, '-bufsize', bitrate] : []),
     ...(resolution === '4k' ? ['-x264-params', 'sliced-threads=1'] : []),
     ...['-movflags', '+faststart'],
   ]
@@ -215,7 +221,8 @@ export async function renderStills(request: RenderRequest, frames: number[], wid
 /** Draw every frame in a hidden browser and encode them into one video file. */
 export async function renderVideo(options: RenderOptions) {
   const { settings, outputPath, signal, onFrame, onCodeError } = options
-  const total = settings.duration * settings.fps
+  const whole = settings.duration * settings.fps
+  const { start, count: total } = options.part ?? { start: 0, count: whole }
   let server: BrowserServer | undefined
   let encoder: { process: ChildProcess } | undefined
 
@@ -249,7 +256,7 @@ export async function renderVideo(options: RenderOptions) {
     await Promise.all(
       pages.map(async ({ capture }, index) => {
         for (let frame = index; frame < total; frame += pages.length) {
-          const image = await withTimeout(capture(frame, total))
+          const image = await withTimeout(capture(start + frame, whole))
           if (frame > 0) await written[frame - 1]
           await write(image)
           markWritten[frame]()

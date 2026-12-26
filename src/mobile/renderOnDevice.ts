@@ -8,6 +8,7 @@ import {
   StreamTarget,
 } from 'mediabunny'
 import { buildPreviewDocument } from '../lib/previewDocument'
+import { getDeviceBitrate } from '../lib/fileSize'
 import { getDimensions, type VideoSettings } from '../lib/video'
 import captureFrame from './captureFrame.js?raw'
 import { makePngMovie } from './pngMovie'
@@ -219,8 +220,7 @@ async function renderTransparent(render: DeviceRender): Promise<DeviceVideo> {
 async function renderSolid(render: DeviceRender, signal: AbortSignal): Promise<DeviceVideo> {
   const { fps, duration, resolution, aspectRatio, format, grain, backdrop } = render.settings
   const { width, height } = getDimensions(resolution, aspectRatio)
-  // About as much as stock sites expect: 25 Mbit/s for 1080p at 30 frames per second.
-  const bitrate = Math.round((width * height * fps * 25e6) / (1920 * 1080 * 30))
+  const bitrate = getDeviceBitrate(render.settings)
   if (
     typeof VideoEncoder === 'undefined' ||
     !(await canEncodeVideo('avc', { width, height, bitrate }))

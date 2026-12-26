@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { devices, expect, type Page, test } from '@playwright/test'
 import { unzipSync } from 'fflate'
 import ffmpegPath from 'ffmpeg-static'
@@ -319,4 +319,40 @@ test('checks frames and packs a video on the device', async ({ page }) => {
   const files = unzipSync(readFileSync(await file.path()))
   expect(Object.keys(files)).toEqual(['Video/Untitled-video.mp4', 'adobe-stock.csv', 'shutterstock.csv'])
   expect(errors).toEqual([])
+})
+
+test('keeps a video on the device below the size limit, or says so', async ({ page }) => {
+  const stripes = `function draw(ctx, time, w, h) {
+    for (let i = 0; i < 40; i++) {
+      const paint = ctx.createLinearGradient(0, 0, 0, h)
+      paint.addColorStop(0, 'hsl(' + i * 37 + ' 70% 60%)')
+      paint.addColorStop(1, 'hsl(' + i * 53 + ' 70% 30%)')
+      ctx.fillStyle = paint
+      ctx.fillRect(((i * 60 + time * 270) % 2400) - 200, (i * 13) % 400, 80, 700)
+    }
+  }`
+  await openWith(page, stripes, { duration: 3 })
+  await expect(page.getByTestId('estimate')).toContainText('at most about 9.4 MB')
+  await page.getByLabel('Another limit in MB').fill('1')
+  await expect(page.getByTestId('estimate')).toContainText('at most about 94')
+  await render(page)
+  const { size } = statSync((await download(page)).path)
+  expect(size).toBeLessThan(1e6)
+  expect(size).toBeGreaterThan(2e5)
+  await expect(page.getByText('Larger than your limit')).toHaveCount(0)
+})
+
+test('says when a video could not be made small enough', async ({ page }) => {
+  // Random dots do not fit, even with the lowest quality.
+  const noise = `function draw(ctx, time, w, h) {
+    let seed = Math.round(time * 1000) + 1
+    for (let y = 0; y < h; y += 12) for (let x = 0; x < w; x += 12) {
+      seed = (seed * 16807) % 2147483647
+      ctx.fillStyle = 'hsl(' + (seed % 360) + ' 80% 50%)'
+      ctx.fillRect(x, y, 12, 12)
+    }
+  }`
+  await openWith(page, noise, { duration: 1, maxSize: 1 })
+  await render(page)
+  await expect(page.getByText('Larger than your limit of 1 MB')).toBeVisible({ timeout: 60_000 })
 })

@@ -7,6 +7,7 @@ import { CheckDialog } from './CheckDialog'
 import { DurationField } from './DurationField'
 import { PresetField } from './PresetField'
 import { Segmented } from './Segmented'
+import { SizeField } from './SizeField'
 import { VariationsDialog } from './VariationsDialog'
 import { t, tr } from '../lib/i18n'
 
@@ -144,6 +145,9 @@ export function SettingsPanel() {
           value={settings.format}
           onChange={(format) => update({ format })}
         />
+      </Field>
+      <Field label="File size" className="col-span-2">
+        <SizeField />
       </Field>
       {IS_WEBSITE && settings.background === 'transparent' && (
         <p className="col-span-2 text-sm text-muted">

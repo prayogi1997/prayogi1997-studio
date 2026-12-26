@@ -234,6 +234,21 @@ export const INDONESIAN = {
   Medium: 'Sedang',
   Strong: 'Kuat',
 
+  'File size': 'Ukuran file',
+  'No limit': 'Bebas',
+  'Size limit in MB': 'Batas ukuran dalam MB',
+  'Another limit in MB': 'Batas lain dalam MB',
+  'This kind of MOV always keeps the full quality, so its size cannot be limited.':
+    'MOV jenis ini selalu menyimpan kualitas penuh, jadi ukurannya tidak bisa dibatasi.',
+  'This limit is too small for a sharp picture. Choose a larger one, 1080p, or a shorter video.':
+    'Batas ini terlalu kecil, gambarnya akan pecah. Pilih batas lebih besar, 1080p, atau video lebih pendek.',
+  'Expected file size: about {size}': 'Perkiraan ukuran file: sekitar {size}',
+  'Expected file size: at most about {size}': 'Perkiraan ukuran file: paling besar sekitar {size}',
+  'Trying a part of the video…': 'Mencoba sebagian video…',
+  'Estimate the file size': 'Perkirakan ukuran file',
+  'Larger than your limit of {n} MB. Choose 1080p, 30 FPS or a shorter video.':
+    'Lebih besar dari batas {n} MB. Pilih 1080p, 30 FPS, atau video lebih pendek.',
+
   // Templates and saved videos
   'The browser could not open or change your saved videos. Check that the disk has free space.':
     'Browser tidak bisa membuka atau mengubah video tersimpan. Pastikan penyimpanan masih cukup.',

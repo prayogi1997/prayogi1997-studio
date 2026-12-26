@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { statSync, writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import ffmpegPath from 'ffmpeg-static'
 import type { VideoSettings } from '../src/lib/video.ts'
@@ -260,4 +260,39 @@ test('a failed video does not stop the queue, and a double click adds one video'
   expect(jobs).toHaveLength(2)
   await expect.poll(async () => (await list())[0].status, { timeout: 20_000 }).toBe('failed')
   await expect.poll(async () => (await list())[1].status).toBe('rendering')
+})
+
+/** Noise in every frame: hard to compress, so it does not fit in a small file. */
+const NOISE = `function draw(ctx, time, width, height) {
+  let seed = Math.round(time * 1000) + 1
+  for (let y = 0; y < height; y += 12) for (let x = 0; x < width; x += 12) {
+    seed = (seed * 16807) % 2147483647
+    ctx.fillStyle = 'hsl(' + (seed % 360) + ' 80% 50%)'
+    ctx.fillRect(x, y, 12, 12)
+  }
+}`
+
+test('keeps an MP4 below the size limit, and estimates the size', async ({ page }) => {
+  await openWith(page, NOISE, { duration: 3 })
+  await page.getByRole('button', { name: 'Estimate the file size' }).click()
+  await expect(page.getByTestId('estimate')).toBeVisible({ timeout: 45_000 })
+  const estimate = Number((await page.getByTestId('estimate').textContent())!.match(/([\d.]+) MB/)![1])
+  expect(estimate).toBeGreaterThan(8)
+  await page.getByLabel('Another limit in MB').fill('4')
+  await expect(page.getByTestId('estimate')).toContainText('about 4.0 MB')
+  const { size } = statSync(await renderAndDownload(page))
+  expect(size).toBeLessThan(4e6)
+  expect(size).toBeGreaterThan(2e6)
+  await expect(page.getByText('Larger than your limit')).toHaveCount(0)
+})
+
+test('MOV with the full quality has an estimate but no limit', async ({ page }) => {
+  await openWith(page, NOISE, { duration: 2, format: 'mov', maxSize: 25 })
+  await expect(page.getByText('cannot be limited')).toBeVisible()
+  await expect(page.getByLabel('Another limit in MB')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Estimate the file size' }).click()
+  await expect(page.getByTestId('estimate')).toBeVisible({ timeout: 45_000 })
+  const estimate = Number((await page.getByTestId('estimate').textContent())!.match(/([\d.]+) MB/)![1])
+  const { size } = statSync(await renderAndDownload(page))
+  expect(Math.abs(estimate / (size / 1e6) - 1)).toBeLessThan(0.25)
 })

@@ -20,6 +20,8 @@ export interface VideoSettings {
   grain: number
   /** Fills what the code leaves transparent (#rrggbb). Only the website offers this. */
   backdrop?: string
+  /** The largest file in MB. 0 is no limit. Formats that keep the full quality ignore it. */
+  maxSize?: number
 }
 
 export const MAX_GRAIN = 3
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS: VideoSettings = {
   background: 'solid',
   format: 'mp4',
   grain: 0,
+  maxSize: 0,
 }
 
 /** MP4 has no transparency, so a transparent video is always MOV. */
@@ -52,6 +55,11 @@ export function applySettings(
 
 const isOneOf = <T>(value: unknown, allowed: readonly T[]) => allowed.includes(value as T)
 
+/** In MB. */
+export const MAX_SIZE_LIMIT = 4000
+export const isMaxSize = (value: unknown) =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_SIZE_LIMIT
+
 /** Keeps only settings that this app knows, from a file or an older version. */
 export function readSettings(value: unknown): Partial<VideoSettings> {
   const s = (typeof value === 'object' && value !== null ? value : {}) as VideoSettings
@@ -63,6 +71,7 @@ export function readSettings(value: unknown): Partial<VideoSettings> {
     background: isOneOf(s.background, ['solid', 'transparent']),
     format: isOneOf(s.format, ['mp4', 'mov']),
     grain: Number.isInteger(s.grain) && s.grain >= 0 && s.grain <= MAX_GRAIN,
+    maxSize: isMaxSize(s.maxSize),
     backdrop: typeof s.backdrop === 'string' && /^#[0-9a-f]{6}$/i.test(s.backdrop),
   }
   return Object.fromEntries(
