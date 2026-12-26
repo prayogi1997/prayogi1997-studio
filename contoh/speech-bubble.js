@@ -30,7 +30,7 @@ function draw(svg, width, height, frame, progress) {
   var bold = 'bold';
   var sans = 'sans';
   var serif = 'serif';
-  var FONT = sans + '-' + serif;
+  var FONT = 'Montserrat, ' + sans + '-' + serif;
   var normal = 'normal';
   var stroke = 'stroke';
   var idp = 'idp';

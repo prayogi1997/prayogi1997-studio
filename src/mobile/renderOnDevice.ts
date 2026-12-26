@@ -11,6 +11,7 @@ import { buildPreviewDocument } from '../lib/previewDocument'
 import { getDimensions, type VideoSettings } from '../lib/video'
 import captureFrame from './captureFrame.js?raw'
 import { makePngMovie } from './pngMovie'
+import type { PngRequest, PngResponse } from './pngWorker'
 import { createVideoFile } from './videoFile'
 
 export interface DeviceRender {
@@ -31,8 +32,9 @@ const MAX_WAIT = 30_000
 /** Brightness of the film grain, as in the app for computers. */
 const GRAIN_STRENGTH = [0, 3, 4, 6]
 const GRAIN_SIZE = 512
-/** PNG pictures that are made at the same time. */
+/** PNG pictures that may wait to be made. */
 const MAX_WAITING = 4
+const PNG_WORKERS = 2
 
 const isObject = (data: unknown): data is Record<string, unknown> =>
   typeof data === 'object' && data !== null
@@ -164,27 +166,52 @@ export async function renderOnDevice(render: DeviceRender): Promise<DeviceVideo>
     : renderSolid(render, signal)
 }
 
+/** Makes PNG files in workers that take turns. */
+function openPngMaker(width: number, height: number) {
+  const workers = Array.from({ length: PNG_WORKERS }, () => {
+    const worker = new Worker(new URL('./pngWorker.ts', import.meta.url), { type: 'module' })
+    const waiting: { resolve: (file: Blob) => void; reject: (error: Error) => void }[] = []
+    let failure: Error | undefined
+    worker.onmessage = ({ data }: MessageEvent<PngResponse>) => {
+      if ('file' in data) waiting.shift()?.resolve(data.file)
+      else waiting.shift()?.reject(new Error(data.error))
+    }
+    worker.onerror = () => {
+      failure = new Error('This device could not make the pictures of the video.')
+      for (const { reject } of waiting.splice(0)) reject(failure)
+    }
+    const make = (bitmap: ImageBitmap) => {
+      const file = new Promise<Blob>((resolve, reject) => {
+        if (failure) return reject(failure)
+        waiting.push({ resolve, reject })
+        worker.postMessage({ bitmap, width, height } satisfies PngRequest, [bitmap])
+      })
+      file.catch(() => {}) // reported when the video is put together
+      return file
+    }
+    return { make, close: () => worker.terminate() }
+  })
+  return {
+    make: (bitmap: ImageBitmap, index: number) => workers[index % PNG_WORKERS].make(bitmap),
+    close: () => workers.forEach((worker) => worker.close()),
+  }
+}
+
 async function renderTransparent(render: DeviceRender): Promise<DeviceVideo> {
   const { fps, duration, resolution, aspectRatio } = render.settings
   const { width, height } = getDimensions(resolution, aspectRatio)
   const page = await openPage(render)
-  const canvas = new OffscreenCanvas(width, height)
-  const ctx = canvas.getContext('2d')!
+  const maker = openPngMaker(width, height)
   const pictures: Promise<Blob>[] = []
   try {
     for (let i = 0; i < duration * fps; i++) {
-      const bitmap = await page.capture(i)
-      ctx.clearRect(0, 0, width, height)
-      ctx.drawImage(bitmap, 0, 0, width, height)
-      bitmap.close()
-      const picture = canvas.convertToBlob({ type: 'image/png' })
-      picture.catch(() => {}) // reported below
-      pictures.push(picture)
+      pictures.push(maker.make(await page.capture(i), i))
       if (i >= MAX_WAITING) await pictures[i - MAX_WAITING]
       render.onFrame(i + 1)
     }
     return { file: makePngMovie(await Promise.all(pictures), width, height, fps), remove: () => {} }
   } finally {
+    maker.close()
     page.close()
   }
 }

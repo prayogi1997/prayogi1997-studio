@@ -88,9 +88,15 @@ async function runQueue() {
   }
   document.addEventListener('visibilitychange', keepAwake)
   await keepAwake()
+  // Browsers may freeze tabs in the background to save energy, but not while they hold a lock.
+  let releaseTab = () => {}
+  void navigator.locks
+    ?.request(`render ${crypto.randomUUID()}`, () => new Promise<void>((resolve) => (releaseTab = resolve)))
+    .catch(() => {})
   while (isBusy()) await renderEntry(entries.find(({ job }) => job.status === 'queued')!)
   document.removeEventListener('visibilitychange', keepAwake)
   void lock?.release()
+  releaseTab()
   removeEventListener('beforeunload', warnBeforeLeaving)
   isRunning = false
 }

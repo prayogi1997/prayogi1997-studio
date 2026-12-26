@@ -16,8 +16,8 @@ const PUTIH = '#FFFFFF'
 const LATAR = 'none'
 // =======================================
 
-const FONT = '"Segoe UI Black", "Arial Black", sans-serif'
-const FONT_KECIL = '"Segoe UI Semibold", "Segoe UI", Arial, sans-serif'
+const FONT = 'Montserrat, sans-serif'
+const FONT_KECIL = 'Montserrat, sans-serif'
 const UBIN = 180
 
 // Warna latar dan kelopak untuk setiap ubin

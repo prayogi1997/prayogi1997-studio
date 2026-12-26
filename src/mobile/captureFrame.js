@@ -84,6 +84,14 @@
     return embeddedCss
   }
 
+  /** A picture cannot use the fonts of the page around it. */
+  let fontRules
+  const readFonts = () =>
+    (fontRules ??= [...document.styleSheets[0].cssRules]
+      .filter((rule) => rule instanceof CSSFontFaceRule)
+      .map((rule) => rule.cssText)
+      .join(''))
+
   const toKebab = (name) =>
     name.startsWith('--') ? name : name.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase())
 
@@ -188,6 +196,11 @@
       const copy = only.cloneNode(true)
       copy.setAttribute('width', width)
       copy.setAttribute('height', height)
+      if (copy.querySelector('text') && readFonts()) {
+        const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
+        style.textContent = readFonts()
+        copy.prepend(style)
+      }
       image = await toImage(new XMLSerializer().serializeToString(copy))
     } else image = await capturePage(width, height)
 

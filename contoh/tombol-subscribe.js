@@ -13,7 +13,7 @@ const WARNA_LONCENG = '#FFC83D'
 
 const DURASI = 5
 const KLIK = 1.6 // detik saat tombol diklik
-const FONT = '"Segoe UI Black", "Arial Black", sans-serif'
+const FONT = 'Montserrat, sans-serif'
 const BESAR = 104
 
 const batas = (x) => Math.max(0, Math.min(1, x))

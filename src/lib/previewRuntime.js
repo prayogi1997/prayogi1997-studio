@@ -88,6 +88,22 @@
       channel.port2.postMessage(0)
     })
 
+  /**
+   * Browsers do not paint a tab in the background, so waiting for the next picture on the screen
+   * would stop a video that is made in this page (see captureFrame.js).
+   */
+  const nextTurn = (callback) => {
+    if (window.__renderDensity) settleLater(callback)
+    else nativeRAF(callback)
+  }
+  const turns = new MessageChannel()
+  const waiting = []
+  turns.port1.onmessage = () => waiting.shift()()
+  const settleLater = (callback) => {
+    waiting.push(callback)
+    turns.port2.postMessage(0)
+  }
+
   async function runTimers(until) {
     for (;;) {
       let id
@@ -259,7 +275,7 @@
     busy = false
     if (restarting) return
     if (frame === target.frame) send('shown', frame)
-    else nativeRAF(update)
+    else nextTurn(update)
   }
 
   let queued = false
@@ -272,7 +288,7 @@
     target = event.data
     if (queued) return
     queued = true
-    nativeRAF(() => {
+    nextTurn(() => {
       queued = false
       update()
     })
@@ -280,8 +296,17 @@
 
   // --- Start ----------------------------------------------------------------
   addEventListener('DOMContentLoaded', syncAnimations)
+  // Browsers load a font when text first uses it, which is too late for a canvas.
+  const ownFonts = document.querySelector('style[data-fonts]')?.dataset.fonts.split(',') ?? []
+  const fontsLoaded = Promise.allSettled(
+    [...document.fonts]
+      .filter((font) => ownFonts.includes(font.family.replace(/["']/g, '')))
+      .map((font) => font.load()),
+  )
   const loaded = new Promise((resolve) => {
-    addEventListener('load', () => document.fonts.ready.then(resolve))
+    addEventListener('load', () =>
+      fontsLoaded.then(() => document.fonts.ready).then(resolve),
+    )
     nativeSetTimeout(resolve, 5000) // do not wait forever for a slow file
   })
   /** CSS animations only exist once the browser has laid out the page. */

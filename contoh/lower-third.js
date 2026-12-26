@@ -13,8 +13,8 @@ const WARNA_AKSEN = '#FFC233'
 // =======================================
 
 const DURASI = 6
-const FONT = '"Segoe UI Black", "Arial Black", sans-serif'
-const FONT_KECIL = '"Segoe UI Semibold", "Segoe UI", Arial, sans-serif'
+const FONT = 'Montserrat, sans-serif'
+const FONT_KECIL = 'Montserrat, sans-serif'
 
 const batas = (x) => Math.max(0, Math.min(1, x))
 const waktu = (t, mulai, lama) => batas((t - mulai) / lama)

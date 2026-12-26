@@ -1,3 +1,4 @@
+import { getFontStyle } from './fonts'
 import runtime from './previewRuntime.js?raw'
 
 // A video frame has no margins or scrollbars. User styles come later and win.
@@ -27,7 +28,11 @@ export function buildPreviewDocument(code: string) {
     return element
   }
 
-  doc.head.prepend(create('script', runtime), create('style', BASE_STYLE))
+  // One style sheet, before the runtime, which waits for these fonts.
+  const { css, families } = getFontStyle(code)
+  const style = create('style', BASE_STYLE + css)
+  style.dataset.fonts = families.join()
+  doc.head.prepend(style, create('script', runtime))
   if (isScript) doc.body.append(create('script', code))
 
   return `<!doctype html>\n${doc.documentElement.outerHTML}`

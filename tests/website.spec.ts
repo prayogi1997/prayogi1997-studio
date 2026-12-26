@@ -212,3 +212,51 @@ test('saved videos get a picture', async ({ page }) => {
   const size = await picture.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])
   expect(size).toEqual([480, 270])
 })
+
+/** Where the dark pixels of a picture start and end, from left to right. */
+function darkRange(path: string, frame: number, width: number, height: number) {
+  const at = readFrame(path, frame, width)
+  const columns = Array.from({ length: width }, (_, x) => x).filter((x) => at(x, height)[0] < 100)
+  return [columns[0], columns[columns.length - 1]]
+}
+
+test('fonts of the app are used from the first frame, however the text is drawn', async ({ page }) => {
+  const style = `font:400 400px "Bebas Neue"`
+  const ways = {
+    canvas: `function draw(ctx, time, w, h) { ctx.font = '400px "Bebas Neue"'; ctx.fillText('HHHH', 100, 500) }`,
+    svg: `function draw(svg, w, h, frame, p) { svg.innerHTML = '<text x="100" y="500" style=\\'${style}\\'>HHHH</text>' }`,
+    html: `<p style='position:absolute;margin:0;left:100px;top:100px;line-height:500px;${style};line-height:500px'>HHHH</p>`,
+  }
+  await openWith(page, '', { duration: 1 })
+  for (const code of Object.values(ways)) {
+    await page.getByRole('textbox', { name: 'Code', exact: true }).fill(code)
+    await render(page)
+    const { path } = await download(page)
+    // Bebas Neue is narrow: other fonts would end after 1000.
+    for (const frame of [0, 29]) {
+      const [start, end] = darkRange(path, frame, 1920, 400)
+      expect(start).toBeGreaterThan(100)
+      expect(start).toBeLessThan(135)
+      expect(end).toBeGreaterThan(690)
+      expect(end).toBeLessThan(760)
+    }
+    await queue(page).getByRole('button', { name: /^Remove/ }).tap()
+  }
+})
+
+test('a video is finished while the tab is in the background', async ({ page }) => {
+  // Such a tab is never painted. Playwright cannot hide a tab for real.
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window)
+    let hidden = false
+    addEventListener('hide-tab', () => (hidden = true))
+    if (parent !== window) hidden = true
+    window.requestAnimationFrame = (callback) => (hidden ? 0 : frame(callback))
+    Object.defineProperty(document, 'hidden', { get: () => hidden })
+  })
+  await openWith(page, speechBubble, { duration: 2, background: 'transparent', format: 'mov' })
+  await page.evaluate(() => dispatchEvent(new Event('hide-tab')))
+  await render(page)
+  const { path } = await download(page)
+  expect(describe(path).frames).toBe(60)
+})
