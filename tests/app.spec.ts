@@ -135,3 +135,15 @@ test('fits a phone screen', async ({ page }) => {
   await expect(page.locator('.monaco-editor').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })
+
+test('the menu opens the tutorial, with all its pictures', async ({ page }) => {
+  await page.goto('/')
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('link', { name: 'Tutorial' }).click()
+  const tutorial = await popup
+  await tutorial.waitForLoadState()
+  await expect(tutorial.getByRole('heading', { level: 1 })).toContainText('Tutorial')
+  const broken = await tutorial.evaluate(() => [...document.images].filter((image) => !image.naturalWidth).map((image) => image.src))
+  expect(broken).toEqual([])
+  expect(await tutorial.locator('img').count()).toBeGreaterThan(15)
+})

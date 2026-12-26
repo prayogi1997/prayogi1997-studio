@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial Prayogi1997</title>
+<style>
+  :root { --ink: #16202f; --muted: #55637a; --line: #d5dce7; --soft: #eef2f8; --mark: #d92f3a; --link: #0b6b7c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 17px/1.6 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 38px; line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 27px; line-height: 1.25; margin: 64px 0 12px; }
+  h3 { font-size: 19px; margin: 32px 0 6px; }
+  p, ol, ul { max-width: 70ch; margin: 0 0 14px; }
+  li { margin-bottom: 8px; }
+  a { color: var(--link); }
+  nav { columns: 3 200px; column-gap: 28px; margin: 32px 0 0; padding: 22px 24px 14px; background: var(--soft); border-radius: 8px; }
+  nav div { break-inside: avoid; margin-bottom: 20px; }
+  nav h2 { font-size: 17px; margin: 0 0 6px; }
+  nav ul { list-style: none; padding: 0; margin: 0; }
+  nav li { margin-bottom: 4px; }
+  nav a { display: inline-block; padding: 2px 0; }
+  figure { margin: 24px 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
+  figure.narrow { max-width: 453px; }
+  figure.phone { max-width: 320px; }
+  code { font: 0.92em Consolas, monospace; }
+  .steps li::before {
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--mark); color: #fff; font: 700 16px/1 'Segoe UI', sans-serif;
+  }
+  .steps { list-style: none; padding: 0; counter-reset: step; }
+  .steps li { position: relative; padding-left: 44px; margin-bottom: 14px; counter-increment: step; }
+  .steps li::before { content: counter(step); position: absolute; left: 0; top: -1px; }
+  .note { max-width: 70ch; background: var(--soft); border-radius: 8px; padding: 14px 18px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); }
+  td:first-child { width: 34%; font-weight: 600; }
+  pre { white-space: pre-wrap; background: var(--soft); border-radius: 8px; padding: 16px 18px; font: 15px/1.55 Consolas, monospace; max-width: 78ch; }
+  @media (max-width: 600px) { body { font-size: 16px; } h1 { font-size: 30px; } nav a { padding: 6px 0; } }
+  @media print {
+    main { max-width: none; padding: 0; } nav { display: none; }
+    figure, tr, li, pre { break-inside: avoid; } h2, h3 { break-after: avoid; }
+    * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>Tutorial aplikasi Prayogi1997</h1>
+<p>Aplikasi ini mengubah kode animasi menjadi video dan gambar menjadi vektor, lalu menyiapkan hasilnya untuk situs stok seperti Adobe Stock dan Shutterstock. Semuanya diproses di perangkat Anda sendiri, jadi file Anda tidak dikirim ke mana pun.</p>
+<p>Angka merah di gambar sama dengan nomor langkah di bawahnya.</p>
+
+<nav aria-label="Daftar isi">
+  <div><h2>Mulai</h2><ul>
+    <li><a href="#buka">Membuka aplikasi</a></li>
+    <li><a href="#menu">Menu utama</a></li>
+  </ul></div>
+  <div><h2>Html to Video Motion</h2><ul>
+    <li><a href="#video">Video pertama Anda</a></li>
+    <li><a href="#edit-cepat">Mengganti teks, warna, dan font</a></li>
+    <li><a href="#brand-kit">Brand kit</a></li>
+    <li><a href="#kode">Memakai kode sendiri</a></li>
+    <li><a href="#layer">Menganimasikan gambar</a></li>
+    <li><a href="#preview">Preview dan simpan frame</a></li>
+    <li><a href="#pengaturan">Pengaturan video</a></li>
+    <li><a href="#cek">Cek sebelum upload</a></li>
+    <li><a href="#variasi">Membuat variasi</a></li>
+    <li><a href="#antrean">Banyak video sekaligus</a></li>
+    <li><a href="#simpan">Menyimpan pekerjaan</a></li>
+  </ul></div>
+  <div><h2>Image to Vector</h2><ul>
+    <li><a href="#vektor">Gambar menjadi vektor</a></li>
+    <li><a href="#edit-gambar">Mengedit vektor</a></li>
+    <li><a href="#set">Memisahkan ikon</a></li>
+    <li><a href="#pattern">Membuat pattern</a></li>
+  </ul></div>
+  <div><h2>Upload dan bantuan</h2><ul>
+    <li><a href="#paket">Paket Upload</a></li>
+    <li><a href="#hp">Di HP dan tablet</a></li>
+    <li><a href="#masalah">Kalau ada masalah</a></li>
+  </ul></div>
+</nav>
+
+<h2 id="buka">Membuka aplikasi</h2>
+<p><strong>Lewat website:</strong> buka alamatnya di Chrome, di komputer, HP, atau tablet. Tidak ada yang perlu dipasang.</p>
+<p><strong>Lewat file ZIP di komputer:</strong> yang dibutuhkan hanya Windows 10 atau 11 (64-bit) dan Google Chrome atau Microsoft Edge.</p>
+<ol>
+  <li>Klik kanan file ZIP, pilih <strong>Extract All</strong> (<strong>Ekstrak Semua</strong>), lalu klik <strong>Extract</strong>. Aplikasi tidak bisa dibuka langsung dari dalam ZIP.</li>
+  <li>Buka folder hasilnya, lalu klik dua kali <strong>Mulai Aplikasi</strong>.</li>
+  <li>Kalau Windows menampilkan peringatan, klik <strong>More info</strong> lalu <strong>Run anyway</strong>, atau <strong>Run</strong>. Peringatan ini bisa muncul karena aplikasinya tidak punya tanda tangan digital. Lanjutkan hanya kalau Anda menerima filenya dari orang yang Anda percaya.</li>
+  <li>Jendela hitam terbuka, lalu browser menampilkan menu utama. Biarkan jendela hitam itu terbuka selama aplikasi dipakai, dan tutup kalau sudah selesai.</li>
+</ol>
+
+<h2 id="menu">Menu utama</h2>
+<figure><img src="menu.jpg" width="1200" height="700" alt="Menu utama dengan lima bagian bernomor"></figure>
+<ol class="steps">
+  <li><strong>Html to Video Motion</strong> mengubah kode animasi menjadi video MP4 atau MOV.</li>
+  <li><strong>Image to Vector</strong> mengubah gambar menjadi vektor EPS dan SVG.</li>
+  <li><strong>Paket Upload</strong> memberi judul dan keyword pada hasilnya, lalu mengemasnya menjadi satu ZIP.</li>
+  <li><strong>Tutorial</strong> membuka halaman ini.</li>
+  <li><strong>ID</strong> dan <strong>EN</strong> mengganti bahasa.</li>
+</ol>
+<p>Dari halaman mana pun, ikon rumah di kiri atas kembali ke menu ini.</p>
+
+<h2 id="video">Video pertama Anda</h2>
+<p>Pilih <strong>Html to Video Motion</strong>. Untuk percobaan pertama, pakai contoh yang sudah tersedia, jadi Anda belum membutuhkan kode.</p>
+<figure><img src="video.jpg" width="1440" height="810" alt="Halaman Html to Video Motion dengan video yang sudah selesai dirender"></figure>
+<ol class="steps">
+  <li>Klik <strong>Template</strong>, lalu pilih salah satu contoh.</li>
+  <li>Klik tombol putar untuk melihat animasinya. Garis merah di timeline bisa digeser.</li>
+  <li>Atur durasi, ukuran, dan format di <strong>Hasil video</strong>.</li>
+  <li>Klik <strong>Render video</strong>, lalu tunggu sampai muncul "Video Anda sudah siap".</li>
+  <li>Klik <strong>Unduh</strong>.</li>
+</ol>
+<p class="note">Unduh semua video sebelum menutup aplikasi atau memuat ulang halaman, karena daftarnya ikut terhapus.</p>
+<figure><img src="template.jpg" width="1440" height="810" alt="Jendela Template dengan empat contoh dan bagian Simpanan Anda"></figure>
+<ol class="steps">
+  <li>Klik gambar contoh untuk membukanya. Kalau kode lama Anda ikut terganti, klik <strong>Urungkan</strong>.</li>
+  <li>Di <strong>Simpanan Anda</strong>, beri nama pada kode yang sedang dibuka lalu klik <strong>Simpan</strong>. Durasi dan pengaturan lainnya ikut tersimpan.</li>
+</ol>
+
+<h2 id="edit-cepat">Mengganti teks, warna, dan font</h2>
+<p>Tab <strong>Edit cepat</strong> menampilkan isi animasi yang bisa diganti tanpa menyentuh kodenya. Preview langsung ikut berubah.</p>
+<figure class="narrow"><img src="edit-cepat.jpg" width="445" height="670" alt="Tab Edit cepat dengan teks, warna, font, dan kecepatan"></figure>
+<ol class="steps">
+  <li><strong>Teks:</strong> klik kotaknya, lalu ketik tulisan baru.</li>
+  <li><strong>Warna dan font:</strong> klik kotak warna untuk memilih warna lain, atau klik bulatan di sampingnya untuk memakai warna brand kit Anda.</li>
+  <li><strong>Brand kit</strong> mengganti semua warna dan font sekaligus.</li>
+  <li><strong>Kecepatan:</strong> 0.5x lebih lambat, 2x lebih cepat. Kalau durasinya jadi tidak cocok, tombol untuk memakai durasi yang pas muncul di bawahnya.</li>
+</ol>
+<p>Teks yang dihitung oleh kode, misalnya angka yang berjalan, tidak muncul di sini. Ubah lewat tab <strong>Kode</strong>.</p>
+
+<h2 id="brand-kit">Brand kit</h2>
+<p>Simpan warna dan font favorit Anda, lalu pakai di animasi dan vektor mana pun. Satu kit berisi sampai 8 warna dan 2 font.</p>
+<figure><img src="brand-kit.jpg" width="1100" height="620" alt="Jendela Brand kit dengan satu kit bernama Kedai Senja"></figure>
+<ol class="steps">
+  <li>Klik <strong>Kit baru</strong>, isi nama, warna, dan fontnya, lalu simpan.</li>
+  <li>Klik <strong>Terapkan kit</strong>. Hitam, putih, dan abu-abu tidak ikut berubah. Kalau tidak cocok, klik <strong>Urungkan</strong>.</li>
+  <li>Ikon pensil mengubah isi kit.</li>
+  <li>Ikon unduh menyimpan kit sebagai file. Di perangkat lain, buka dengan <strong>Buka file kit</strong>.</li>
+</ol>
+
+<h2 id="kode">Memakai kode sendiri</h2>
+<p>Aplikasi menerima satu halaman HTML lengkap, atau satu fungsi <code>draw()</code>.</p>
+<figure><img src="error.jpg" width="1440" height="810" alt="Tab Kode dengan sebuah kode yang error di baris 5"></figure>
+<ol class="steps">
+  <li>Buka tab <strong>Kode</strong>.</li>
+  <li>Klik ikon papan klip (<strong>Tempel</strong>) untuk menempel kode yang sudah Anda salin. Ikon tempat sampah mengosongkan kotak kode.</li>
+  <li>Kalau kodenya error, pesannya muncul di bawah preview. <strong>Tampilkan baris</strong> membuka baris yang salah.</li>
+  <li><strong>Salin untuk Claude</strong> menyalin pesan error dan kodenya. Tempel ke Claude atau ChatGPT, lalu pakai kode perbaikannya.</li>
+</ol>
+
+<h3>Belum bisa membuat kode?</h3>
+<p>Anda bisa memintanya ke asisten AI seperti Claude atau ChatGPT. Salin permintaan ini dan ganti bagian dalam kurung siku:</p>
+<pre>Buatkan animasi [tulisan "Promo Akhir Tahun" yang muncul satu per satu] dalam satu file HTML. Ukuran 1920 x 1080, durasi 10 detik, dan bisa diulang dengan mulus. Pakai font Montserrat atau Poppins yang sudah tersedia. Pakai CSS dan JavaScript di dalam file itu saja, tanpa file, font, atau library dari internet.</pre>
+<p>Font yang sudah tersedia: Montserrat, Inter, Poppins, Archivo Black, Bebas Neue, dan Playfair Display.</p>
+<p class="note">Sebelum mengunggah ke situs stok, baca aturan mereka tentang konten buatan AI. Shutterstock tidak menerimanya, sedangkan Adobe Stock menerimanya kalau diberi label.</p>
+
+<h2 id="layer">Menganimasikan gambar</h2>
+<p>Logo atau ikon bisa bergerak tanpa kode. Di <strong>Image to Vector</strong>, klik <strong>Animasikan</strong>. Kalau sudah punya file SVG, buka lewat <strong>Buka</strong> atau <strong>Impor SVG</strong>. Gambarnya dipecah menjadi beberapa layer.</p>
+<figure><img src="layer.jpg" width="1440" height="900" alt="Tab Layer dengan daftar layer dan gerakannya"></figure>
+<ol class="steps">
+  <li>Buka tab <strong>Layer</strong>.</li>
+  <li>Pilih gerakan untuk semua layer sekaligus.</li>
+  <li>Pilih jeda di <strong>Muncul bergantian</strong> supaya layer muncul satu per satu.</li>
+  <li>Setiap layer juga bisa diatur sendiri: nama, gerakan, kapan mulai, dan berapa lama. Panah mengubah urutan tumpukannya.</li>
+</ol>
+<table>
+  <tr><th>Gerakan</th><th>Hasilnya</th></tr>
+  <tr><td>Diam</td><td>Terlihat sejak awal, tanpa gerakan</td></tr>
+  <tr><td>Muncul halus</td><td>Muncul perlahan</td></tr>
+  <tr><td>Pop</td><td>Membesar dari kecil dan sedikit melewati ukurannya</td></tr>
+  <tr><td>Memantul</td><td>Jatuh dari atas lalu memantul</td></tr>
+  <tr><td>Tergambar sendiri</td><td>Garis luarnya tergambar dulu, lalu warnanya terisi</td></tr>
+  <tr><td>Morph</td><td>Berubah dari lingkaran menjadi bentuk aslinya</td></tr>
+  <tr><td>Parallax</td><td>Bergeser pelan, dengan kecepatan yang berbeda di tiap layer</td></tr>
+</table>
+<p>Kalau satu benda terpecah menjadi beberapa layer, centang semuanya lalu klik <strong>Gabung</strong>. <strong>Pisah</strong> melakukan kebalikannya. Centang <strong>Keluar lagi di akhir</strong> kalau videonya perlu berulang dengan mulus.</p>
+
+<h2 id="preview">Preview dan simpan frame</h2>
+<figure><img src="preview.jpg" width="1440" height="810" alt="Preview dengan tombol di atas dan kontrol timeline di bawah"></figure>
+<ol class="steps">
+  <li><strong>PNG</strong> dan <strong>JPG</strong> menyimpan frame yang sedang tampil sebagai gambar ukuran penuh.</li>
+  <li><strong>Ulangi</strong> memutar animasi dari awal.</li>
+  <li><strong>Area aman</strong> menampilkan batas tepi. Letakkan tulisan penting di dalamnya.</li>
+  <li>Putar atau jeda. Di komputer, tombol Spasi juga bisa.</li>
+  <li><strong>Loop</strong> mengulang preview terus-menerus.</li>
+  <li><strong>Layar penuh</strong> memperbesar preview.</li>
+</ol>
+
+<h2 id="pengaturan">Pengaturan video</h2>
+<figure class="narrow"><img src="pengaturan.jpg" width="445" height="615" alt="Panel Hasil video dengan sembilan pengaturan bernomor"></figure>
+<ol class="steps">
+  <li><strong>Preset ekspor</strong> mengatur semuanya sekaligus, kecuali durasi. Pilih Adobe Stock 4K, Shutterstock Alpha, atau Reels 9:16. <strong>Simpan preset</strong> menyimpan pengaturan Anda sendiri.</li>
+  <li><strong>Durasi:</strong> pilih salah satu, atau ketik sendiri di kotak kanan.</li>
+  <li><strong>Rasio:</strong> 16:9 untuk video mendatar, 9:16 untuk video tegak.</li>
+  <li><strong>Resolusi:</strong> 4K lebih tajam, tetapi lebih lama dirender dan butuh lebih banyak memori.</li>
+  <li><strong>Latar:</strong> Transparan membuat video yang bisa ditaruh di atas video lain.</li>
+  <li><strong>FPS:</strong> 60 terlihat lebih mulus, 30 lebih cepat dirender.</li>
+  <li><strong>Format video:</strong> MP4 berukuran lebih kecil dan bisa diputar di mana saja. MOV untuk kualitas tinggi dan latar transparan.</li>
+  <li><strong>Ukuran file:</strong> batasi kalau videonya akan dikirim lewat WhatsApp. <strong>Perkirakan ukuran file</strong> menghitungnya sebelum dirender.</li>
+  <li><strong>Film grain</strong> menambah bintik halus supaya gradasi warna tidak terlihat bergaris. Mulai dari Tipis.</li>
+</ol>
+<table>
+  <tr><th>Kebutuhan</th><th>Pilihan</th></tr>
+  <tr><td>Media sosial</td><td>MP4, 1080p. Pakai 9:16 untuk video tegak</td></tr>
+  <tr><td>Situs stok</td><td>Preset <strong>Adobe Stock 4K</strong>, durasi 5 sampai 60 detik, ukuran file <strong>Bebas</strong></td></tr>
+  <tr><td>Ditaruh di atas video lain</td><td>Latar <strong>Transparan</strong>. Formatnya otomatis menjadi MOV</td></tr>
+  <tr><td>Kirim lewat WhatsApp</td><td>MP4, 1080p, ukuran file 25 MB</td></tr>
+</table>
+
+<h2 id="cek">Cek sebelum upload</h2>
+<p>Klik <strong>Cek</strong> di samping <strong>Hasil video</strong> sebelum merender. Aplikasi memeriksa hal yang sering membuat video ditolak.</p>
+<figure><img src="cek.jpg" width="1200" height="720" alt="Hasil pengecekan dengan satu peringatan bahwa frame pertama kosong"></figure>
+<ul>
+  <li>Tanda hijau berarti sudah baik.</li>
+  <li>Tanda kuning perlu diperhatikan. Di contoh ini frame pertamanya kosong, jadi sampul videonya bisa ikut kosong.</li>
+  <li>Gambar di bawah menunjukkan frame yang diperiksa. Untuk video transparan, gambar terakhir menunjukkan tampilannya di situs yang mengabaikan transparansi.</li>
+</ul>
+
+<h2 id="variasi">Membuat variasi</h2>
+<p>Satu animasi bisa dirender dalam beberapa warna, teks, dan rasio sekaligus. Klik <strong>Variasi</strong> di samping <strong>Cek</strong>.</p>
+<figure><img src="variasi.jpg" width="1200" height="800" alt="Jendela Render variasi dengan empat variasi"></figure>
+<ol class="steps">
+  <li>Centang warnanya. Pilihan warna berasal dari brand kit Anda.</li>
+  <li>Centang rasionya.</li>
+  <li>Pilih teks yang ingin diganti, lalu tulis penggantinya, satu per baris.</li>
+  <li>Klik <strong>Tampilkan dan bandingkan</strong>. Variasi yang terlalu mirip diberi keterangan, dan centangnya bisa dihilangkan.</li>
+  <li>Klik tombol <strong>Render</strong>. Semuanya masuk ke antrean.</li>
+</ol>
+<p class="note">Situs stok menolak video yang terlalu mirip. Pilih variasi yang benar-benar berbeda.</p>
+
+<h2 id="antrean">Banyak video sekaligus</h2>
+<figure><img src="antrean.jpg" width="1440" height="221" alt="Antrean dengan satu video selesai, satu dirender, dan satu menunggu"></figure>
+<p>Selama satu video dirender, tombolnya berubah menjadi <strong>Tambah ke antrean</strong>. Ganti animasinya, lalu klik tombol itu. Video dirender bergantian, dan masing-masing punya tombol <strong>Unduh</strong> sendiri. Tanda silang menghapus video dari daftar.</p>
+<p>Untuk animasi yang sudah disimpan, buka <strong>Template</strong>, centang yang Anda inginkan, lalu klik <strong>Render yang dipilih</strong>.</p>
+
+<h2 id="simpan">Menyimpan pekerjaan</h2>
+<figure class="narrow"><img src="proyek.jpg" width="453" height="69" alt="Nama file, Simpan, Buka, dan Riwayat"></figure>
+<ol class="steps">
+  <li><strong>Nama file</strong> menjadi nama video saat diunduh.</li>
+  <li><strong>Simpan</strong> mengunduh satu file proyek berisi kode dan semua pengaturan.</li>
+  <li><strong>Buka</strong> memuat file proyek itu kembali, juga di perangkat lain. File SVG juga bisa dibuka di sini.</li>
+  <li><strong>Riwayat</strong> menyimpan 30 versi terakhir secara otomatis. Pakai ini kalau kode Anda terhapus atau terganti.</li>
+</ol>
+<p class="note">Riwayat dan Simpanan Anda berada di browser, jadi hilang kalau data browser dihapus. Simpan pekerjaan penting sebagai file proyek.</p>
+
+<h2 id="vektor">Gambar menjadi vektor</h2>
+<p>Pilih <strong>Image to Vector</strong> di menu utama. Paling cocok untuk logo, ikon, dan ilustrasi. Foto kurang cocok karena warnanya terpecah menjadi banyak bentuk kecil.</p>
+<figure><img src="vektor.jpg" width="1440" height="810" alt="Halaman Image to Vector dengan sebuah logo gunung yang sudah menjadi vektor"></figure>
+<ol class="steps">
+  <li>Klik <strong>Tambah</strong>, atau seret gambar PNG, JPG, atau WebP ke halaman. Bisa banyak sekaligus.</li>
+  <li>Geser garis merah untuk membandingkan. Kiri adalah vektor, kanan gambar asli. <strong>200%</strong> dan <strong>400%</strong> memperbesar, <strong>Tampilkan garis</strong> menampilkan garis vektornya.</li>
+  <li>Kalau perlu, ubah pengaturannya. Perubahan berlaku untuk semua gambar.</li>
+  <li>Unduh satu gambar sebagai <strong>EPS</strong>, <strong>SVG</strong>, <strong>PNG</strong>, atau <strong>JPG</strong>.</li>
+  <li>Atau unduh semuanya sekaligus. Centang <strong>Sertakan PNG dan JPG</strong> kalau ZIP-nya juga perlu berisi gambar biasa.</li>
+</ol>
+<p class="note">Unduh hasilnya sebelum menutup atau memuat ulang halaman, karena daftar gambarnya akan kosong lagi.</p>
+
+<h3>Pengaturan mana yang diubah?</h3>
+<table>
+  <tr><th>Yang Anda inginkan</th><th>Pengaturan</th></tr>
+  <tr><td>Gradasi tetap halus</td><td>Gradasi: <strong>Halus</strong></td></tr>
+  <tr><td>Hanya warna rata</td><td>Gradasi: <strong>Warna rata</strong></td></tr>
+  <tr><td>Bagian kecil ada yang hilang</td><td>Detail: <strong>Tinggi</strong>, dan Batas jumlah warna: <strong>32</strong> atau <strong>64</strong></td></tr>
+  <tr><td>Bentuk lebih sederhana</td><td>Detail: <strong>Rendah</strong>, dan Batas jumlah warna: <strong>4</strong> atau <strong>8</strong></td></tr>
+  <tr><td>Latar belakang dihapus</td><td>Latar: <strong>Hapus luar</strong> untuk bagian luar saja, atau <strong>Hapus semua</strong> supaya lubang dan bagian dalam huruf ikut transparan</td></tr>
+  <tr><td>Siluet satu warna</td><td>Mode warna: <strong>Satu warna</strong></td></tr>
+  <tr><td>Bentuk halaman lain</td><td>Artboard: persegi, mendatar, atau tegak. Ukurannya selalu cukup untuk situs stok</td></tr>
+</table>
+<p>Pakai gambar sebesar dan setajam mungkin. Gambar kecil atau buram menghasilkan tepi yang kurang rapi. Shutterstock hanya menerima EPS, sedangkan Adobe Stock menerima EPS dan SVG.</p>
+
+<h2 id="edit-gambar">Mengedit vektor</h2>
+<figure><img src="edit-gambar.jpg" width="1440" height="900" alt="Tab Edit gambar dengan bentuk hati yang sedang dipilih"></figure>
+<ol class="steps">
+  <li>Buka tab <strong>Edit gambar</strong>.</li>
+  <li>Klik bentuk di gambar untuk memilihnya. Tahan Shift untuk memilih beberapa. Di layar sentuh, ketuk satu per satu.</li>
+  <li>Klik <strong>Hapus bentuk</strong> untuk membuangnya.</li>
+  <li>Klik kotak warna untuk menggantinya. Untuk menyatukan warna yang mirip, centang beberapa warna lalu klik <strong>Gabungkan warna</strong>.</li>
+  <li><strong>Pisahkan jadi set</strong> membuat file sendiri untuk setiap ikon.</li>
+  <li><strong>Pattern tanpa sambungan</strong> menyusun gambar menjadi pola berulang.</li>
+</ol>
+<p><strong>Urungkan</strong> membatalkan satu langkah. Selesaikan dulu pengaturan di tab <strong>Hasil vektor</strong> sebelum mengedit, karena kalau diubah lagi, bentuk yang sudah dihapus bisa muncul kembali.</p>
+
+<h2 id="set">Memisahkan ikon</h2>
+<p>Untuk satu gambar yang berisi banyak ikon. Setiap ikon menjadi file sendiri tanpa latar.</p>
+<figure><img src="set.jpg" width="1440" height="900" alt="Jendela Pisahkan jadi set dengan enam ikon"></figure>
+<ol class="steps">
+  <li>Kalau satu ikon terpecah menjadi beberapa bagian, pilih <strong>Besar</strong>. Kalau beberapa ikon menyatu, pilih <strong>Kecil</strong>.</li>
+  <li>Isi nama untuk file-filenya.</li>
+  <li>Klik <strong>Unduh</strong> untuk mendapatkan satu ZIP.</li>
+  <li>Hilangkan centang pada ikon yang tidak diperlukan.</li>
+</ol>
+
+<h2 id="pattern">Membuat pattern</h2>
+<p>Hasilnya satu petak yang bisa diulang tanpa terlihat batasnya, misalnya untuk kain atau kertas kado.</p>
+<figure><img src="pattern.jpg" width="1440" height="900" alt="Jendela Pattern tanpa sambungan dengan ikon yang disusun seperti bata"></figure>
+<ol class="steps">
+  <li>Centang ini supaya setiap ikon di gambar disusun sendiri-sendiri. Tanpa centang, seluruh gambar yang diulang.</li>
+  <li>Pilih susunannya: <strong>Kotak</strong>, <strong>Bata</strong>, atau <strong>Acak</strong>. Di bawahnya, atur jumlah objek ke samping.</li>
+  <li>Atur ukuran objek. <strong>Putar objek</strong> memberi arah yang berbeda-beda.</li>
+  <li>Pilih warna latar, atau <strong>Tanpa</strong> untuk latar transparan.</li>
+  <li>Unduh. Preview menampilkan empat ulangan, sedangkan filenya berisi satu.</li>
+</ol>
+
+<h2 id="paket">Paket Upload</h2>
+<p>Video yang selesai dirender dan gambar yang sudah menjadi vektor muncul di sini. Buka lewat menu utama, tanpa menutup aplikasi dulu.</p>
+<figure><img src="paket.jpg" width="1200" height="720" alt="Halaman Paket Upload dengan judul, keyword, dan kategori yang sudah diisi"></figure>
+<ol class="steps">
+  <li>Isi judul dalam bahasa Inggris, paling panjang 70 karakter.</li>
+  <li>Isi 7 sampai 50 keyword, dipisah koma. Tulis yang terpenting di depan.</li>
+  <li>Pilih kategori untuk kedua situs. Kalau filenya lebih dari satu, <strong>Pakai keyword dan kategori ini untuk semua</strong> menyalinnya ke file lain.</li>
+  <li>Klik <strong>Unduh paket (ZIP)</strong>, lalu ekstrak.</li>
+</ol>
+<p>Di dalam ZIP ada folder EPS, SVG, JPG, dan Video, serta dua file CSV. Unggah file EPS dan videonya ke situs stok, lalu unggah juga CSV-nya: <strong>adobe-stock.csv</strong> untuk Adobe Stock dan <strong>shutterstock.csv</strong> untuk Shutterstock. Judul dan keyword akan terisi dari CSV itu.</p>
+<p class="note">Jangan ganti nama file setelah ZIP diekstrak, karena nama itu dipakai di CSV.</p>
+
+<h2 id="hp">Di HP dan tablet</h2>
+<figure class="phone"><img src="hp.jpg" width="390" height="780" alt="Html to Video Motion di layar HP"></figure>
+<ul>
+  <li>Semua fitur ada. Pengaturan berada di bawah preview, jadi geser layar ke bawah.</li>
+  <li>Biarkan halaman terbuka dan layar menyala selama render. Kalau Anda membuka aplikasi lain, render bisa berhenti sementara.</li>
+  <li>Kalau 4K gagal, pilih 1080p. Tidak semua perangkat sanggup membuat 4K.</li>
+  <li>Untuk menaruh ikon aplikasi di layar utama, buka menu Chrome (tiga titik), lalu pilih <strong>Tambahkan ke layar utama</strong>.</li>
+</ul>
+
+<h2 id="masalah">Kalau ada masalah</h2>
+<table>
+  <tr><th>Yang terjadi</th><th>Yang perlu dilakukan</th></tr>
+  <tr><td>"File aplikasi tidak lengkap"</td><td>File ZIP belum diekstrak. Lakukan <strong>Extract All</strong>, lalu buka <strong>Mulai Aplikasi</strong> dari folder hasilnya.</td></tr>
+  <tr><td>Browser tidak terbuka sendiri</td><td>Biarkan jendela hitam terbuka, lalu ketik <strong>localhost:5173</strong> di Chrome atau Edge.</td></tr>
+  <tr><td>"Port 5173 sedang dipakai program lain"</td><td>Tutup program itu atau restart komputer, lalu coba lagi.</td></tr>
+  <tr><td>"Layanan render tidak berjalan"</td><td>Jendela hitamnya tertutup. Klik dua kali <strong>Mulai Aplikasi</strong> lagi.</td></tr>
+  <tr><td>"Memori komputer habis"</td><td>Tutup program lain, atau pilih 1080p.</td></tr>
+  <tr><td>"Kode Anda berhenti merespons"</td><td>Ada perulangan tanpa akhir di kodenya. Perbaiki atau minta kode baru.</td></tr>
+  <tr><td>Tombol Tempel tidak bekerja</td><td>Klik kotak kode lalu tekan Ctrl+V. Di HP, tekan lama kotaknya lalu pilih Tempel.</td></tr>
+  <tr><td>Antivirus menghapus file aplikasi</td><td>Tanyakan dulu kepada pengirimnya, lalu ekstrak ulang ZIP-nya.</td></tr>
+</table>
+<p>Belum didukung: suara, serta video dan GIF di dalam kode HTML.</p>
+<p>Untuk menghapus aplikasi versi ZIP, hapus saja foldernya.</p>
+</main>
+</body>
+</html>

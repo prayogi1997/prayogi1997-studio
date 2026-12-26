@@ -6,6 +6,8 @@ Dua aplikasi dan satu halaman paket upload dalam satu menu utama. Semua proses b
 - **Image to Vector**: ubah gambar PNG atau JPG menjadi vektor EPS dan SVG, banyak sekaligus. Hasilnya juga bisa diunduh sebagai PNG dan JPG.
 - **Paket Upload**: beri judul dan keyword pada hasilnya, lalu unduh satu ZIP untuk situs stok.
 
+Pengguna baru bisa mulai dari tombol **Tutorial** di menu utama: semua fitur dijelaskan dengan gambar.
+
 Ikon rumah di kiri atas kembali ke menu utama. Tombol **ID** dan **EN** mengganti bahasa, dan pilihannya diingat.
 
 ## Yang dibutuhkan
@@ -261,7 +263,7 @@ npm run build     periksa tipe dan buat versi siap pakai
 ```
 
 - `contoh/` berisi kode template. Daftarnya ada di `src/lib/templates.ts`.
-- `tutorial/` berisi tutorial untuk pengguna versi portable.
+- `public/tutorial/` berisi tutorial bergambar, dibuka lewat tombol **Tutorial** di menu utama. `node scripts/tutorial-pictures.js` mengambil ulang gambarnya dari aplikasi yang sedang berjalan.
 - `src/lib/indonesian.ts` berisi terjemahan. Teks Inggris adalah kuncinya, dan TypeScript menolak teks yang belum diterjemahkan.
 - `src/lib/fonts.ts` berisi font tanam.
 - `src/lib/codeFields.ts` mencari teks, warna, dan font di kode untuk Edit cepat. `src/lib/brand.ts` memasangkan warna brand kit, dan `src/lib/speed.ts` membaca kecepatannya.

@@ -1,4 +1,4 @@
-import { FolderDown } from 'lucide-react'
+import { BookOpen, FolderDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { IS_WEBSITE } from '../lib/website'
 import { t } from '../lib/i18n'
@@ -99,7 +99,19 @@ export function HomePage() {
           <h1 className="text-3xl leading-tight font-bold max-sm:text-2xl">Prayogi1997</h1>
           <p className="text-muted">{t('Choose what you want to make.')}</p>
         </div>
-        <LanguageSwitch className="ml-auto self-start" />
+        <div className="ml-auto flex items-center gap-3 self-start max-sm:flex-col-reverse max-sm:items-end">
+          {/* In a new tab, because finished videos and pictures would be gone after leaving the app. */}
+          <a
+            href="/tutorial/index.html"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold transition-colors hover:border-cyan pointer-coarse:h-11"
+          >
+            <BookOpen className="size-4 text-cyan" aria-hidden />
+            Tutorial
+          </a>
+          <LanguageSwitch />
+        </div>
       </div>
       <ul className="mt-8 grid gap-5 md:grid-cols-2">
         <AppCard

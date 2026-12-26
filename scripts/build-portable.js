@@ -45,10 +45,10 @@ cpSync(path.join(folder, 'LICENSE-node.txt'), path.join(app, 'LICENSE-node.txt')
 rmSync(path.join(folder, 'LICENSE-node.txt'))
 
 // One file with the pictures inside, so it can also be sent on its own.
-const tutorial = readFileSync(path.join(root, 'tutorial', 'tutorial.html'), 'utf8').replace(
+const tutorial = readFileSync(path.join(root, 'public', 'tutorial', 'index.html'), 'utf8').replace(
   /src="([\w-]+)\.(png|jpg)"/g,
   (_, name, type) => {
-    const data = readFileSync(path.join(root, 'tutorial', `${name}.${type}`), 'base64')
+    const data = readFileSync(path.join(root, 'public', 'tutorial', `${name}.${type}`), 'base64')
     return `src="data:image/${type === 'jpg' ? 'jpeg' : type};base64,${data}"`
   },
 )
