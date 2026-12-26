@@ -7,6 +7,14 @@ export const speechBubble = readFileSync(
   'utf8',
 ).replace(/\r\n/g, '\n')
 
+/** Twice as fast, so frame 15 of 30 shows second 1 and has shade 100. */
+export const FAST = `// KECEPATAN: 2 (durasi asli 2 detik)
+function draw(ctx, time, width, height) {
+  const shade = Math.round(time * 100)
+  ctx.fillStyle = \`rgb(\${shade} \${shade} \${shade})\`
+  ctx.fillRect(0, 0, width, height)
+}`
+
 export const defaults: VideoSettings = {
   duration: 10,
   aspectRatio: '16:9',

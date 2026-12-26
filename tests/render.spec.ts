@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import ffmpegPath from 'ffmpeg-static'
 import type { VideoSettings } from '../src/lib/video.ts'
-import { defaults, openWith, speechBubble } from './helpers.ts'
+import { defaults, FAST, openWith, speechBubble } from './helpers.ts'
 
 const ffmpeg = ffmpegPath!
 
@@ -68,6 +68,14 @@ test('keeps every frame of a JavaScript animation, in order', async ({ page }) =
   // The script draws once while loading, so frame 0 shows shade 1.
   for (const frame of [0, 1, 14, 29]) {
     const shade = (frame + 1) * 5
+    expectColor(pixel(file, frame, 900, 500), [shade, shade, shade])
+  }
+})
+
+test('renders at the chosen speed', async ({ page }) => {
+  const file = await render(page, FAST)
+  for (const frame of [0, 15, 29]) {
+    const shade = Math.round((frame / 30) * 200)
     expectColor(pixel(file, frame, 900, 500), [shade, shade, shade])
   }
 })

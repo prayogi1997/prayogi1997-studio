@@ -8,6 +8,12 @@
   // The renderer uses several pages at once and gives them all the same date.
   const loadedAt = window.__renderEpoch ?? NativeDate.now()
 
+  // Set by previewDocument.ts when the animation has another speed than it was made with.
+  const { speed: speedText, length: lengthText } =
+    document.querySelector('style[data-fonts]')?.dataset ?? {}
+  const speed = Number(speedText) || 1
+  const madeFor = Number(lengthText) // seconds
+
   let now = 0 // virtual milliseconds since the start of the video
   let frame = -1 // last frame shown
   let target = null // latest { frame, fps, total } requested by the app
@@ -156,6 +162,16 @@
     }
   }
 
+  // --- What draw() gets ------------------------------------------------------
+  const drawnFrame = () => (speed === 1 ? frame : Math.round(frame * speed))
+  const drawnTime = () => (frame / target.fps) * speed
+  /** At another speed the last picture stays when the animation is over before the video. */
+  function drawnProgress() {
+    if (speed === 1) return frame / target.total
+    const length = madeFor || target.total / target.fps
+    return Math.min(drawnTime() / length, 1 - 1 / (length * target.fps))
+  }
+
   // --- draw(ctx, time, width, height) ---------------------------------------
   /** Names of a function's parameters, without default values and comments. */
   function parameterNames(fn) {
@@ -183,9 +199,8 @@
 
     return () => {
       clear()
-      const progress = frame / target.total
-      if (/^(w|width|cw)$/i.test(second)) fn(ctx, width, height, frame, progress)
-      else fn(ctx, frame / target.fps, width, height, {})
+      if (/^(w|width|cw)$/i.test(second)) fn(ctx, width, height, drawnFrame(), drawnProgress())
+      else fn(ctx, drawnTime(), width, height, {})
     }
   }
 
@@ -249,13 +264,13 @@
       svg.style.display = 'block'
       document.body.append(svg)
     }
-    drawFrame = () => fn(svg, innerWidth, innerHeight, frame, frame / target.total)
+    drawFrame = () => fn(svg, innerWidth, innerHeight, drawnFrame(), drawnProgress())
   }
 
   // --- Moving to a frame ----------------------------------------------------
   async function step(nextFrame) {
     frame = nextFrame
-    const time = (frame * 1000) / target.fps
+    const time = (frame * 1000 * speed) / target.fps
     await runTimers(time)
     now = time
     const callbacks = frameCallbacks
@@ -289,7 +304,7 @@
     if (event.source !== parent || event.data?.type !== 'seek') return
     event.stopImmediatePropagation()
     if (frame >= 0 && target.fps !== event.data.fps) {
-      frame = Math.ceil((now * event.data.fps) / 1000 - 0.001)
+      frame = Math.ceil((now * event.data.fps) / (1000 * speed) - 0.001)
     }
     target = event.data
     if (queued) return

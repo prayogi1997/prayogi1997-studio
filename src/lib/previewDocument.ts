@@ -1,4 +1,5 @@
 import { getFontStyle } from './fonts'
+import { readSpeed } from './speed'
 import runtime from './previewRuntime.js?raw'
 
 // A video frame has no margins or scrollbars. User styles come later and win.
@@ -58,6 +59,8 @@ export function buildPreviewDocument(code: string) {
   const { css, families } = getFontStyle(code)
   const style = create('style', BASE_STYLE + css)
   style.dataset.fonts = families.join()
+  const speed = readSpeed(code)
+  if (speed) Object.assign(style.dataset, { speed: speed.speed, length: speed.length })
   doc.head.prepend(style, create('script', runtime))
   if (isScript) doc.body.append(create('script', code))
 

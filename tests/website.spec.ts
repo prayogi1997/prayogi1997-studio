@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { devices, expect, type Page, test } from '@playwright/test'
 import ffmpegPath from 'ffmpeg-static'
 import type { VideoSettings } from '../src/lib/video.ts'
-import { defaults, preview, speechBubble } from './helpers.ts'
+import { defaults, FAST, preview, speechBubble } from './helpers.ts'
 
 // The website renders on the device itself. Here that is Chrome as a phone.
 const { defaultBrowserType: _, ...phone } = devices['Pixel 7']
@@ -73,6 +73,7 @@ test('a template becomes an MP4 on a green screen, without a render service', as
   await page.getByRole('link', { name: /Html to Video Motion/ }).tap()
   await page.getByRole('button', { name: 'Templates' }).tap()
   await page.getByRole('button', { name: 'Open Subscribe button' }).tap()
+  await page.getByRole('tab', { name: 'Code' }).click()
   await expect(page.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(/draw/)
   await page.getByLabel(/Custom duration/).fill('2')
   await page.getByRole('radio', { name: '30', exact: true }).check()
@@ -99,6 +100,16 @@ test('a template keeps the chosen Transparent and MOV', async ({ page }) => {
   await page.getByRole('button', { name: 'Open Subscribe button' }).tap()
   await expect(preview(page).locator('svg')).toContainText('Subscribed')
   for (const name of ['Solid', 'MOV', 'White']) await expect(page.getByRole('radio', { name })).toBeChecked()
+})
+
+test('the phone renders at the chosen speed, too', async ({ page }) => {
+  await openWith(page, FAST, { duration: 1 })
+  await render(page)
+  const { path } = await download(page)
+  for (const frame of [0, 15, 29]) {
+    const shade = Math.round((frame / 30) * 200)
+    expectColor(readFrame(path, frame, 1920)(900, 500), [shade, shade, shade])
+  }
 })
 
 const PAGE = `<!doctype html><html><head><style>
